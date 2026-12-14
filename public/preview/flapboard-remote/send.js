@@ -1,4 +1,4 @@
-/* Flapboard Remote (preview): the phone sender. */
+/* Flapboard Remote (preview): the control page (pair, type, send) and its help. */
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'fbr-send';
@@ -23,7 +23,7 @@
     const [a, c] = b.dataset.t.split('|'); s1.value = a; s2.value = c || ''; preview(); send();
   });
   function paintConn(state) {
-    if (state === 'open') conn$.textContent = counts.boards ? 'On ' + FBR.plural(counts.boards, 'board', 'boards') : 'No board open right now';
+    if (state === 'open') conn$.textContent = counts.boards ? 'Paired · on ' + FBR.plural(counts.boards, 'board', 'boards') : 'Paired · no board open right now';
     else if (state === 'offline') conn$.textContent = 'Reconnecting…';
     else conn$.textContent = 'Connecting…';
   }
@@ -51,15 +51,15 @@
   }
   function begin(p) {
     pair = p; FBR.store.set(KEY, p);
-    $('pairbox').hidden = true; $('sender').hidden = false;
-    $('asboard').href = '../#' + p.room + '.' + p.secret;    // fragment only
+    $('pairbox').hidden = true; $('sender').hidden = false; $('lead').textContent = 'Type two short lines and watch them flip into place.'; paintKey();
+    $('asboard').href = 'board/#' + p.room + '.' + p.secret;    // fragment only
     if (conn) conn.close();
     conn = FBR.connect(p, 'sender', { status, message: onMessage });
     preview();
   }
   function showPairing(msg) {
     if (conn) { conn.close(); conn = null; } pair = null;
-    $('sender').hidden = true; $('pairbox').hidden = false; $('lead').textContent = 'Connect to a board first.';
+    $('sender').hidden = true; $('pairbox').hidden = false; $('lead').textContent = 'Pair with a board, type two short lines, and watch them flip into place.'; paintKey();
     $('pmsg').className = msg ? 'sstat bad' : 'sstat'; $('pmsg').textContent = msg || '';
   }
   $('pairf').addEventListener('submit', async e => {
@@ -72,6 +72,27 @@
     $('pcode').value = ''; $('lead').textContent = 'Type two short lines and they flip onto the board.'; begin({ room: r.room, secret: r.secret });
   });
   $('forget').addEventListener('click', () => { FBR.store.clear(KEY); showPairing(''); });
+  // ---- key for an agent (help section): only shown when asked for
+  function paintKey() {
+    const b = $('copykey2'); if (!b) return;
+    b.disabled = !pair; $('keyvals2').hidden = true; $('keyvals2').textContent = '';
+    $('keymsg2').textContent = pair ? '' : 'Pair with a board first.';
+  }
+  $('copykey2').addEventListener('click', async () => {
+    if (!pair) return;
+    const txt = 'FLAPBOARD_ROOM=' + pair.room + '\n' + 'FLAPBOARD_KEY=' + pair.secret;
+    $('keyvals2').textContent = txt; $('keyvals2').hidden = false;
+    let done = false; try { await navigator.clipboard.writeText(txt); done = true; } catch (e) {}
+    $('keymsg2').textContent = done ? 'Copied. Treat it like a password: anyone with it can write on this board.' : 'Copy the two lines below. Treat them like a password.';
+  });
+  // ---- help: closed by default; #help (or #help-agents, …) opens it
+  const help = $('help');
+  function openHelp() {
+    const h = location.hash; if (!/^#help/.test(h)) return;
+    help.open = true;
+    const t = document.getElementById(h.slice(1)); if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 30);
+  }
+  addEventListener('hashchange', openHelp); openHelp();
   const p = FBR.takeFragment() || FBR.store.get(KEY);
   if (p) begin(p); else showPairing('');
 })();

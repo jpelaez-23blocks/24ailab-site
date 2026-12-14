@@ -14,7 +14,7 @@
   // ---- the remote link
   let pair = null, conn = null, code = null, codeTimer = 0, counts = { boards: 1, senders: 0 }, lastTotal = 0;
   const tag = $('pairtag'), qrEl = $('qr'), rstat = $('rstat'), rstatT = $('rstat-t');
-  const senderUrl = p => location.origin + '/preview/flapboard-remote/send/#' + p.room + '.' + p.secret;
+  const senderUrl = p => location.origin + '/preview/flapboard-remote/#' + p.room + '.' + p.secret;   // the control page
 
   function showRemote(lines, align) {          // a message from the room: flip it onto the board
     mode = 'stop'; sayLines = lines; show(lines, align); wake && wake();
@@ -34,7 +34,7 @@
     const q = qrcode(0, 'L'); q.addData(senderUrl(pair)); q.make();
     qrEl.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
     $('pt-code').textContent = code ? FBR.fmtCode(code) : '········';
-    $('open-send').href = 'send/#' + pair.room + '.' + pair.secret;   // fragment only: never sent to the server
+    $('open-send').href = '../#' + pair.room + '.' + pair.secret;   // fragment only: never sent to the server
     if (!qrHidden) tag.hidden = false;
   }
   async function refreshCode() {
@@ -64,6 +64,7 @@
   }
   async function start(p) {
     if (conn) { conn.close(); conn = null; }
+    if ($('keybox')) { $('keybox').hidden = true; $('keyroom').textContent = $('keysecret').textContent = ''; }
     clearTimeout(codeTimer); code = null; tag.hidden = true;
     rstat.className = 'rstat'; rstatT.textContent = p ? 'Joining the board…' : 'Setting up a private board…';
     if (!p) {
@@ -110,6 +111,18 @@
     $('jcode').value = ''; jmsg.textContent = 'Joined. This board now shows the same messages.';
     start({ room: r.room, secret: r.secret });
   });
+  // ---- key for an AI agent or a script: hidden until asked for, then copied
+  const keyBox = $('keybox');
+  function keyText() { return 'FLAPBOARD_ROOM=' + pair.room + '\nFLAPBOARD_KEY=' + pair.secret; }
+  $('copykey').addEventListener('click', async () => {
+    if (!pair) return;
+    $('keyroom').textContent = pair.room; $('keysecret').textContent = pair.secret; keyBox.hidden = false;
+    let done = false;
+    try { await navigator.clipboard.writeText(keyText()); done = true; } catch (e) {}
+    if (!done) { const r = document.createRange(); r.selectNodeContents($('keyvals')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { done = document.execCommand('copy'); } catch (e) {} }
+    $('keymsg').textContent = done ? 'Copied. Paste it into your agent or script settings, not into a chat or a public file.' : 'Select the two lines above and copy them.';
+  });
+  $('hidekey').addEventListener('click', () => { keyBox.hidden = true; $('keyroom').textContent = $('keysecret').textContent = ''; $('keymsg').textContent = ''; });
   $('leave').addEventListener('click', () => { FBR.store.clear(KEY); jmsg.className = 'msg'; jmsg.textContent = 'Started a new private board.'; start(null); });
 
   // ---- full screen: the board fills the screen; iPhone gets the board-only view

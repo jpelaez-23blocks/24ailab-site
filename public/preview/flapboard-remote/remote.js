@@ -26,10 +26,13 @@
     return lines.map(t => { t = String(t || '').slice(0, COLS); const left = align === 'left' ? 0 : align === 'right' ? COLS - t.length : Math.floor((COLS - t.length) / 2); return (' '.repeat(left) + t).padEnd(COLS, ' '); }).join('');
   }
   const parsePair = s => { const m = /^([a-z2-9]{16})\.([A-Za-z0-9_-]{43})$/.exec(String(s || '')); return m ? { room: m[1], secret: m[2] } : null; };
+  // The pairing is remembered in this browser (localStorage), so a returning visitor lands ready to send and a board
+  // reopened on the same screen keeps its room (phones paired with it keep working). "Forget" clears it.
+  const ss = () => { try { return window.localStorage; } catch (e) { return null; } };
   const store = {
-    get(key) { try { return parsePair(sessionStorage.getItem(key)); } catch (e) { return null; } },
-    set(key, p) { try { sessionStorage.setItem(key, p.room + '.' + p.secret); } catch (e) {} },
-    clear(key) { try { sessionStorage.removeItem(key); } catch (e) {} },
+    get(key) { try { return parsePair(ss().getItem(key)); } catch (e) { return null; } },
+    set(key, p) { try { ss().setItem(key, p.room + '.' + p.secret); } catch (e) {} },
+    clear(key) { try { ss().removeItem(key); sessionStorage.removeItem(key); } catch (e) {} },
   };
   function takeFragment() { const p = parsePair(window.__fbrPair); window.__fbrPair = null; return p; }
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Flapboard Remote: take the pairing key (#room.secret) out of the address bar before anything else loads, so it never reaches analytics or a server. */
-(function(){var h=location.hash.slice(1);if(h){window.__fbrPair=/^[a-z2-9]{16}\.[A-Za-z0-9_-]{43}$/.test(h)?h:null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();</script>
+(function(){var h=location.hash.slice(1);if(/^[a-z2-9]{16}\.[A-Za-z0-9_-]{43}$/.test(h)){window.__fbrPair=h;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();</script>
 <!-- Google Consent Mode v2 defaults (before GTM) -->
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=1">
+<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=2">
 <style>
 main.doc.proto { max-width: 820px; padding-bottom: 120px; line-height: 1.6; }
 main.doc.proto h1 { font-size: 34px; letter-spacing: -.5px; margin: 0 0 6px; }
@@ -73,7 +73,7 @@ html.play, html.play body { background: var(--bg); }
 <ul>
   <li><strong>Room.</strong> Every board opens its own private room: an ID of 16 characters (80 random bits). Boards that share a room show the same message at the same moment. That&rsquo;s how a family in different countries can share one board.</li>
   <li><strong>Secret.</strong> Each room has a secret of 32 random bytes (256 bits) in base64url, 43 characters. The secret is the key: you need it to send <em>and</em> to join as a board. The room ID alone opens nothing. The server keeps only a SHA-256 hash of the secret.</li>
-  <li><strong>Pairing.</strong> A board shows a QR code that holds <code>https://24ailab.com/preview/flapboard-remote/send/#ROOM.SECRET</code>. The part after <code>#</code> is the fragment, which browsers never send to a server. The page takes it out of the address bar before analytics loads. A board also shows an 8-character code, like <code>K7QM-X2PA</code>, for typing in by hand. The code only trades once for the room and secret. It lasts 10 minutes, and guesses are limited per network.</li>
+  <li><strong>Pairing.</strong> A board shows a QR code that holds <code>https://24ailab.com/preview/flapboard-remote/#ROOM.SECRET</code> (the control page). The part after <code>#</code> is the fragment, which browsers never send to a server. The page takes it out of the address bar before analytics loads. A board also shows an 8-character code, like <code>K7QM-X2PA</code>, for typing in by hand. The code only trades once for the room and secret. It lasts 10 minutes, and guesses are limited per network.</li>
   <li><strong>State.</strong> The server keeps only what the board is showing now, so a board that joins late shows it too. There is no history, and a room is deleted after 24 hours with no boards and no messages.</li>
 </ul>
 <p class="note">Treat the secret like a house key. Send it only in the <code>Authorization</code> header or inside the WebSocket <code>hello</code>. Never put it in a query string, a log or analytics.</p>
@@ -100,7 +100,7 @@ html.play, html.play body { background: var(--bg); }
 <tr><td><code>GET /rooms/{room}/ws</code></td><td>in <code>hello</code></td><td>WebSocket upgrade. See below.</td></tr>
 </table></div>
 <h3>Send a message with curl</h3>
-<pre><code># your board's room and secret (from the sender link: …/send/#ROOM.SECRET)
+<pre><code># your board's room and secret (on the board: Copy key for an agent / script)
 ROOM=k3q9xm2pbv7tdh4a
 SECRET=Zx8…43 characters…Qe
 
@@ -180,7 +180,7 @@ setInterval(() =&gt; ws.send('{"type":"ping"}'), 30000);   // answered by the ed
 <tr><td>close <code>4408</code></td><td>No <code>hello</code> within 15 seconds.</td></tr>
 <tr><td>close <code>4410</code></td><td>The room expired.</td></tr>
 </table></div>
-<p style="margin-top:28px"><a href="../">&larr; Back to Flapboard Remote</a></p>
+<p style="margin-top:28px"><a href="../">&larr; Flapboard Remote</a></p>
 </main>
 <footer id="legal" class="foot"><div class="fin">
 <div class="fbrand"><p class="fname"><svg class="flogo" role="img" aria-label="2xAI Lab" viewBox="-1.11 13.89 115.03 33.22" focusable="false"><path d="M0.00 22.00 L0.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.00 16.00 L8.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.00 28.00 L32.00 46.00" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.00 28.50 L20.50 38.50" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44.7" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/><path d="M50.90 33.10 L50.90 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M56.40 33.10 L56.40 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="56.40" cy="27.60" r="1.77" fill="#1a6fd6"/><g transform="translate(69.51,0)"><path d="M0.00 22.00 L0.00 46.00 L8.50 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.20" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/><path d="M25.40 33.10 L25.40 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.90 22.00 L30.90 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.10" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/></g></svg></p><p class="ftag">AI meets craft.</p></div>

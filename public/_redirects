@@ -6,3 +6,5 @@
 /preview/flapboard/* /flapboard/:splat 301
 /preview/projects-flapboard /projects 301
 /preview/projects-flapboard/ /projects 301
+/preview/flapboard-remote/send /preview/flapboard-remote/ 301
+/preview/flapboard-remote/send/ /preview/flapboard-remote/ 301

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* Flapboard Remote: take the pairing key (#room.secret) out of the address bar before anything else loads, so it never reaches analytics or a server. */
-(function(){var h=location.hash.slice(1);if(h){window.__fbrPair=/^[a-z2-9]{16}\.[A-Za-z0-9_-]{43}$/.test(h)?h:null;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();</script>
+(function(){var h=location.hash.slice(1);if(/^[a-z2-9]{16}\.[A-Za-z0-9_-]{43}$/.test(h)){window.__fbrPair=h;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}})();</script>
 <!-- Google Consent Mode v2 defaults (before GTM) -->
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -25,115 +25,177 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
-<meta name="description" content="Send messages to a Flapboard from your phone, or show the same message on boards in other homes.">
+<meta name="description" content="Send a message to a Flapboard from your phone. Pair with a board, type two short lines, and watch them flip into place.">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=1">
-<!-- Board copied from 2xAILab/flapboard board/index.html (MIT, Copyright (c) 2026 23blocks; see /flapboard/play/LICENSE.txt). -->
-<style>
-@font-face { font-family: Flap; src: url(/flapboard/play/fonts/LiberationSansNarrow-Bold.ttf); font-weight: 700; }
-:root { --cols: 8; --rows: 2; --gap: 9px; --pad: 18px; --split: 6px; }
-/* The housing: brushed grey metal, so the black flaps stand out as objects */
-html, body { margin: 0; height: 100%; overflow: hidden; cursor: default;
-  background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, rgba(0,0,0,.025) 1px 2px, transparent 2px 4px),
-              linear-gradient(#55565a, #3e3f43 55%, #4a4b4f); }
-#board {
-  position: absolute; inset: 0; padding: var(--pad);
-  display: grid; gap: calc(var(--gap) * 2.2) var(--gap);
-  grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr);
-}
-/* each flap unit: a dark recess in the housing; the split between its two flaps shows the dark inside */
-.cell { position: relative; perspective: 600px; border-radius: 5px; background: #050506;
-  box-shadow: 0 0 0 3px #26272a, 0 0 0 4px #5d5e62, 0 5px 10px 3px rgba(0,0,0,.55); }
-.half { position: absolute; left: 0; right: 0; height: calc(50% - var(--split) / 2); overflow: hidden; backface-visibility: hidden; }
-.top { top: 0; border-radius: 5px 5px 2px 2px; transform-origin: 50% calc(100% + var(--split) / 2);
-  background: linear-gradient(#202023, #161618); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 -6px 8px -6px rgba(0,0,0,.8); }
-/* the lower flap hangs tilted back: less light overall, darkest just under the split where the upper flap's edge
-   shades it, lighter towards its foot */
-.bottom { bottom: 0; border-radius: 2px 2px 5px 5px; transform-origin: 50% calc(var(--split) / -2);
-  background: linear-gradient(#0b0b0c 0%, #111113 22%, #17171a 100%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 16px 18px -12px rgba(0,0,0,.85); }
-.bottom span { color: #d9d4c8; }
-/* a blank flap still shows a faint print of the last letter it held */
-.half span.ghost { color: rgba(241,237,226,.05); }
-.half span { position: absolute; left: 0; right: 0; height: calc(200% + var(--split)); display: flex; align-items: center; justify-content: center;
-  font: 700 var(--fs, 150px)/1 Flap, "Liberation Sans Narrow", "Arial Narrow", sans-serif; color: #f1ede2;
-  transform: scaleY(var(--sy, 1.5)) translateY(var(--dy, 0px)); }
-.top span { top: 0; }
-.bottom span { top: calc(-100% - var(--split)); }
-/* the hinge axles at both ends of the split: metal pins in a small bracket on the frame */
-.cell::before, .cell::after { content: ""; position: absolute; top: calc(50% - 4px); width: 9px; height: 8px; z-index: 6; border-radius: 3px;
-  background: linear-gradient(#6d6e72, #d9dadd 35%, #9c9da1 55%, #4a4b4f);
-  box-shadow: 0 0 0 1.5px #1b1b1d, 0 1px 2px rgba(0,0,0,.6); }
-.cell::before { left: -5px; }
-.cell::after { right: -5px; }
-.flap { z-index: 3; display: none; }
-.flap.top { box-shadow: 0 2px 2px rgba(0,0,0,.6); }
-
-/* ?panel=small: for a small, cheap screen (low contrast, 1024x600, a slow processor drawing without a GPU). The same
-   board with the differences made larger, so they survive a panel that crushes dark greys into one black, and with
-   fewer soft shadows and filters to draw. Nothing above changes; these rules apply only with html.small. */
-html.small, html.small body { background: linear-gradient(#6b6c71, #515257 55%, #5f6065); }
-html.small { --split: 8px; }
-html.small .cell { background: #000; box-shadow: 0 0 0 2px #1c1d20, 0 0 0 3px #8a8b90; }
-html.small .top { background: linear-gradient(#303035, #25252a); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
-html.small .bottom { background: linear-gradient(#0a0a0b 0%, #121214 30%, #19191c 100%); box-shadow: inset 0 2px 0 #000; }
-html.small .bottom span { color: #cfcabd; }
-html.small .half span.ghost { color: rgba(241,237,226,.12); }
-html.small .cell::before, html.small .cell::after { top: calc(50% - 5px); width: 12px; height: 10px;
-  background: linear-gradient(#a0a1a6, #ffffff 35%, #c8c9cd 55%, #6e6f74); box-shadow: 0 0 0 1.5px #111; }
-html.small .cell::before { left: -7px; }
-html.small .cell::after { right: -7px; }
-html.small .flap.top { box-shadow: none; }
-html.play, html.play body { height: auto; overflow: visible; cursor: auto; background: var(--bg);
-  background-image: radial-gradient(circle at 20% 15%,#eaf3ff 0,transparent 45%), radial-gradient(circle at 85% 80%,#f4f7fa 0,transparent 50%); }
-</style>
+<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=2">
+<style>@font-face { font-family: Flap; src: url(/flapboard/play/fonts/LiberationSansNarrow-Bold.ttf); font-weight: 700; }
+html.play, html.play body { background: var(--bg); background-image: radial-gradient(circle at 20% 10%,#eaf3ff 0,transparent 45%), radial-gradient(circle at 85% 85%,#f4f7fa 0,transparent 50%); }</style>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WS2SNTLN" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->
 <header class="site"><a class="ttl" href="/" aria-label="2xAI Lab"><svg class="logo lg" viewBox="-1.11 13.89 115.03 33.22" aria-hidden="true" focusable="false"><path d="M0.00 22.00 L0.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.00 16.00 L8.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.00 28.00 L32.00 46.00" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.00 28.50 L20.50 38.50" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44.7" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/><path d="M50.90 33.10 L50.90 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M56.40 33.10 L56.40 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="56.40" cy="27.60" r="1.77" fill="#1a6fd6"/><g transform="translate(69.51,0)"><path d="M0.00 22.00 L0.00 46.00 L8.50 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.20" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/><path d="M25.40 33.10 L25.40 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.90 22.00 L30.90 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.10" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/></g></svg><svg class="logo sm" viewBox="-1.11 13.89 88.63 33.22" aria-hidden="true" focusable="false"><path d="M0.00 22.00 L0.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.00 16.00 L8.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.00 28.00 L32.00 46.00" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.00 28.50 L20.50 38.50" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(43.11,0)"><path d="M0.00 22.00 L0.00 46.00 L8.50 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.20" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/><path d="M25.40 33.10 L25.40 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.90 22.00 L30.90 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.10" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/></g></svg></a><button type="button" class="navbtn" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu"><span></span></button><nav id="site-nav" class="nav" aria-label="Main"><a href="/">Home</a><a href="/lab">Lab</a><a href="/projects">Projects</a><a href="/contact">Contact</a></nav></header>
-<main class="doc play board-page">
-<p class="back"><a href="/flapboard/play/">&larr; Play with Flapboard</a></p>
-<p class="kicker">Preview</p>
-<h1>Flapboard Remote</h1>
-<p class="eff">Send messages to this board from your phone, or show the same message on boards in other homes.</p>
-<div class="stage" id="stage">
-<div id="board"></div>
-<button type="button" class="pairtag" id="pairtag" aria-label="Pairing code. Tap to make it bigger, tap again to tuck it away." hidden><span class="qr" id="qr" aria-hidden="true"></span><span class="pt-txt"><span class="pt-k">Scan to send</span><span class="pt-code" id="pt-code">&nbsp;</span><span class="pt-n" id="pt-n">&nbsp;</span></span></button>
-<button type="button" class="fsx" id="fsx" aria-label="Exit full screen" hidden>&times;</button>
-</div>
-<p class="rstat" id="rstat" role="status"><span class="dot"></span><span id="rstat-t">Setting up a private board&hellip;</span></p>
-<form class="say" id="say" autocomplete="off">
-  <div class="fld"><label for="l1">Line 1</label><input id="l1" name="l1" maxlength="8" placeholder="HELLO" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next"></div>
-  <div class="fld"><label for="l2">Line 2</label><input id="l2" name="l2" maxlength="8" placeholder="WORLD" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
-  <div class="acts">
-    <button type="submit" class="btn pri" id="show">Show on the board</button>
-    <button type="button" class="btn" id="snd" aria-pressed="false">Sound off</button>
-    <button type="button" class="btn" id="cycle">Play the greeting</button>
-    <button type="button" class="btn" id="qrbtn" aria-pressed="true">Hide code</button>
-    <button type="button" class="btn fs" id="fs"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
-  </div>
-</form>
-<p class="tip" id="tip" role="status">The board has A&ndash;Z, 0&ndash;9 and . , : - / ! ? &amp; # Messages you type here also show on every board joined to this one.</p>
-<section class="panes">
-  <div class="pane">
-    <h2>Send from your phone</h2>
-    <p>Point your phone&rsquo;s camera at the code in the corner of the board. Or open the sender on any device and type the 8-letter code. Each code works once and lasts 10 minutes.</p>
-    <div class="row"><a class="btn" id="open-send" href="send/" target="_blank" rel="noopener">Open the sender</a><button type="button" class="btn" id="newcode">New code</button></div>
-  </div>
-  <div class="pane">
-    <h2>Join another board</h2>
-    <p>Show the same messages as a board in another home. Type the code shown on that board.</p>
-    <form class="row" id="join" autocomplete="off"><input class="codein" id="jcode" aria-label="Code from the other board" maxlength="9" placeholder="K7QM-X2PA" autocapitalize="characters" autocorrect="off" spellcheck="false"><button type="submit" class="btn pri">Join</button></form>
-    <p class="msg" id="jmsg" role="status"></p>
-    <p style="margin:0"><button type="button" class="lnk2" id="leave">Start a new private board</button></p>
-  </div>
+<main class="doc send ctl">
+<p class="kicker">Flapboard Remote · Preview</p>
+<h1>Send to a Flapboard</h1>
+<p class="eff" id="lead">Pair with a board, type two short lines, and watch them flip into place.</p>
+
+<section class="pairbox" id="pairbox" hidden>
+  <h2>Pair with a board</h2>
+  <ol class="pairsteps">
+    <li>Point your phone&rsquo;s camera at the QR code in the corner of the board, and open the link.</li>
+    <li>Or type the board&rsquo;s 8-letter code here:</li>
+  </ol>
+  <form class="row" id="pairf" autocomplete="off"><input class="codein" id="pcode" maxlength="9" placeholder="K7QM-X2PA" aria-label="Board code" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="btn pri" type="submit">Connect</button></form>
+  <p class="sstat" id="pmsg" role="status"></p>
+  <p class="openb">No board open yet? <a href="board/">Open a board on this screen</a>, or on a TV or laptop.</p>
 </section>
-<p class="privacy"><strong>Private by default.</strong> Every board starts in its own room with a random 256-bit key, made in Cloudflare&rsquo;s secure random generator. Only a phone or board that scanned this board&rsquo;s QR code or typed its one-time code can write to it. We keep only what the board is showing now, and a room is deleted after a day without use. Developers: <a href="protocol/">the open protocol</a>.</p>
-<p class="credit-small">Flapboard &copy; 2026 23blocks, MIT License (<a href="/flapboard/play/LICENSE.txt">license</a>). Letters: Liberation Sans Narrow Bold, SIL Open Font License 1.1 (<a href="/flapboard/play/fonts/LICENSE">license</a>). QR codes: qrcode-generator, &copy; Kazuhiko Arase, MIT.</p>
+
+<section id="sender" hidden>
+  <div class="mini" id="mini" aria-label="Preview of the board"></div>
+  <div class="mini-cap"><span id="mini-l">Preview</span><span id="conn">Connecting&hellip;</span></div>
+  <form class="sendf" id="sendf" autocomplete="off">
+    <div class="two">
+      <div class="fld"><label for="s1">Line 1</label><input type="text" id="s1" maxlength="8" placeholder="HELLO" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next"></div>
+      <div class="fld"><label for="s2">Line 2</label><input type="text" id="s2" maxlength="8" placeholder="WORLD" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="send"></div>
+    </div>
+    <div class="opts">
+      <span class="seg" role="group" aria-label="Alignment"><button type="button" data-a="left" aria-pressed="false">Left</button><button type="button" data-a="center" aria-pressed="true">Center</button><button type="button" data-a="right" aria-pressed="false">Right</button></span>
+      <label><input type="checkbox" id="clatter" checked> Clatter</label>
+    </div>
+    <button type="submit" class="btn pri sendbtn" id="sendb">Send</button>
+  </form>
+  <p class="sstat" id="sstat" role="status"></p>
+  <div class="chips" id="chips" aria-label="Ready-made messages">
+    <button type="button" data-t="HELLO|WORLD">HELLO WORLD</button>
+    <button type="button" data-t="GOOD|MORNING">GOOD MORNING</button>
+    <button type="button" data-t="FELIZ|NAVIDAD">FELIZ NAVIDAD</button>
+    <button type="button" data-t="HAPPY|HOLIDAYS">HAPPY HOLIDAYS</button>
+    <button type="button" data-t="MISS|YOU">MISS YOU</button>
+    <button type="button" data-t="TE AMO|">TE AMO</button>
+    <button type="button" data-t="DINNER|IS READY">DINNER IS READY</button>
+    <button type="button" data-t="ON MY|WAY!">ON MY WAY!</button>
+  </div>
+  <p class="links"><a href="board/">Open a board on this screen</a> · <a id="asboard" href="board/">Show this same board here</a> · <button type="button" class="lnk2" id="forget">Forget this board</button></p>
+</section>
+
+<details class="help" id="help">
+<summary>How it works &amp; help</summary>
+<div class="helpin">
+
+<section id="help-how">
+<h2>How it works</h2>
+<p>Flapboard Remote lets you send a message to a Flapboard from your phone. The board can be on a TV, a laptop or a tablet across the room, or across the world.</p>
+<div class="vid"><video controls playsinline preload="none" poster="/assets/projects/flapboard-remote/phone-to-board-poster.jpg" width="1280" height="540">
+  <source src="/assets/projects/flapboard-remote/phone-to-board.mp4" type="video/mp4"></video></div>
+<p class="cap">A message typed on a phone, flipping onto the board.</p>
+<ol class="steps">
+  <li><div><h3>Open a board</h3><p>On a TV, a laptop or a tablet, open <a href="board/">the board</a>. It makes its own private room and shows a small QR code in the corner.</p></div>
+    <img src="/assets/projects/flapboard-remote/step-1-board.jpg" width="1200" height="676" alt="The board page with a split-flap board and a small QR code in its corner." loading="lazy"></li>
+  <li><div><h3>Go full screen</h3><p>Tap <em>Full screen</em> and the board fills the screen. On an iPhone or iPad, add the page to your Home Screen (Share, then <em>Add to Home Screen</em>) and open it from there for a true full-screen board.</p></div>
+    <img src="/assets/projects/flapboard-remote/step-2-fullscreen.jpg" width="1200" height="676" alt="The board filling the whole screen, with the QR code in the corner." loading="lazy"></li>
+  <li><div><h3>Pair your phone</h3><p>Point your phone&rsquo;s camera at the QR code and open the link. Or type the 8-letter code on this page. Tap the QR code on the board to make it bigger.</p></div>
+    <img src="/assets/projects/flapboard-remote/step-3-qr.jpg" width="1200" height="676" alt="The QR code enlarged on the board, next to its 8-letter code." loading="lazy"></li>
+  <li><div><h3>Type and send</h3><p>Write two short lines, up to 8 characters each, or tap a ready-made message. The preview shows exactly what the flaps will say.</p></div>
+    <img class="phone" src="/assets/projects/flapboard-remote/step-4-phone.jpg" width="600" height="634" alt="This page on a phone, with FELIZ NAVIDAD in the preview." loading="lazy"></li>
+  <li><div><h3>Watch it flip</h3><p>In about a tenth of a second the board starts turning, one column after another, with the clatter if its sound is on.</p></div>
+    <img src="/assets/projects/flapboard-remote/step-5-flipped.jpg" width="1200" height="676" alt="The board showing FELIZ NAVIDAD." loading="lazy"></li>
+</ol>
+</section>
+
+<section id="help-family">
+<h2>Share one board with family</h2>
+<p>Boards can share a room. Open a board in each home, then on the second board type the first board&rsquo;s code under <em>Join another board</em>. From then on, every message shows on all of them at the same moment, and the board shows how many are connected.</p>
+<p>It&rsquo;s a nice way to say good morning across countries: one message from the kitchen in Colorado, and it&rsquo;s on the wall in Singapore too.</p>
+<img class="wide" src="/assets/projects/flapboard-remote/family-two-boards.jpg" width="1200" height="332" alt="Two boards side by side, both showing FELIZ NAVIDAD." loading="lazy">
+</section>
+
+<section id="help-privacy">
+<h2>Private by design</h2>
+<ul class="how">
+  <li><strong>Every board is its own room.</strong> Each board gets a random room and a long secret key (256 bits). Without the key, nobody can send to it or watch it.</li>
+  <li><strong>The short code works once.</strong> The 8-letter code pairs one device, then stops working. It also expires after 10 minutes, and wrong guesses are limited.</li>
+  <li><strong>Nothing piles up.</strong> We keep only the message on the board right now. There&rsquo;s no history, and a room disappears after 24 hours with no use.</li>
+  <li><strong>The key stays with you.</strong> It travels in the part of the link after the #, which browsers never send to a server. The page removes it from the address bar before analytics loads, so it never reaches analytics or our logs.</li>
+  <li><strong>No account.</strong> No sign-up, no email, no app to install.</li>
+</ul>
+</section>
+
+<section id="help-agents">
+<h2>Let your AI agent run the board</h2>
+<p>A board is a lovely place for an agent to say small things: the weather before you leave, a reminder ten minutes before a meeting, a quote for the day, or <span class="nw">BUILD / PASSED</span> when a deploy finishes.</p>
+<h3>1. Get the board&rsquo;s key</h3>
+<p>On the board, tap <em>Copy key for an agent / script</em>. Or, on a paired phone, use the button below. You get two lines, the room and the key. Keep them in your agent&rsquo;s settings or environment, like a password.</p>
+<div class="keyrow"><button type="button" class="btn" id="copykey2" disabled>Copy this board&rsquo;s key</button><span class="msg" id="keymsg2" role="status">Pair with a board first.</span></div>
+<pre class="keyvals" id="keyvals2" hidden></pre>
+<h3>2. Send a message</h3>
+<p class="lbl">curl</p>
+<pre><code>curl -X POST "https://24ailab.com/api/flapboard/rooms/$FLAPBOARD_ROOM/message" \
+  -H "Authorization: Bearer $FLAPBOARD_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "GOOD|MORNING"}'</code></pre>
+<p class="lbl">JavaScript (fetch)</p>
+<pre><code>const room = process.env.FLAPBOARD_ROOM, key = process.env.FLAPBOARD_KEY;
+const res = await fetch(&#96;https://24ailab.com/api/flapboard/rooms/&#36;{room}/message&#96;, {
+  method: "POST",
+  headers: { Authorization: &#96;Bearer &#36;{key}&#96;, "Content-Type": "application/json" },
+  body: JSON.stringify({ text: "RAIN|AT 3PM", align: "center" }),
+});
+console.log(await res.json());</code></pre>
+<p class="lbl">Python (requests)</p>
+<pre><code>import os, requests
+
+room, key = os.environ["FLAPBOARD_ROOM"], os.environ["FLAPBOARD_KEY"]
+r = requests.post(
+    f"https://24ailab.com/api/flapboard/rooms/{room}/message",
+    headers={"Authorization": f"Bearer {key}"},
+    json={"text": "BUILD|PASSED"},
+    timeout=10,
+)
+print(r.status_code, r.json())</code></pre>
+<p>Each one answers with <code>{"ok": true, "lines": ["GOOD", "MORNING"], "boards": 1, …}</code>.</p>
+<h3>3. Teach your agent</h3>
+<p>Paste this into your agent&rsquo;s instructions or skills, with the room and key in its environment:</p>
+<pre class="skill"><code>## Flapboard
+You can show a short message on a split-flap board.
+Send: POST https://24ailab.com/api/flapboard/rooms/$FLAPBOARD_ROOM/message
+Headers: Authorization: Bearer $FLAPBOARD_KEY
+         Content-Type: application/json
+Body: {"text": "LINE ONE|LINE TWO", "align": "center", "sound": true}
+Rules:
+- 2 lines of at most 8 characters. Split the lines with |.
+- Only A-Z, 0-9, space and . , : - / ! ? &amp; #  (lowercase becomes uppercase, accents are dropped).
+- Write like a station board: "RAIN|AT 3PM", "STANDUP|IN 10 MIN", "BUILD|PASSED".
+- At most one message every 4 seconds. On HTTP 429, wait Retry-After seconds.
+- A reply of {"ok": true} means it is on the board. 403 means the key is wrong.
+- Never print, log or share the key.</code></pre>
+<p>The full details, including WebSockets for live boards, are in <a href="protocol/">the protocol</a>.</p>
+</section>
+
+<section id="help-limits">
+<h2>Limits and fair use</h2>
+<ul class="how">
+  <li><strong>2 lines of 8.</strong> The flaps have A&ndash;Z, 0&ndash;9 and . , : - / ! ? &amp; # Anything else becomes a space, and accents become plain letters.</li>
+  <li><strong>A message every few seconds.</strong> A board takes a moment to turn. Each sender can send about one message every 4 seconds, and each board about one every 2.5 seconds.</li>
+  <li><strong>Free and best effort.</strong> Flapboard Remote is a free experiment from 2xAI Lab. It runs on a small budget, so please use it kindly. It isn&rsquo;t meant for anything critical.</li>
+</ul>
+</section>
+
+<section id="help-faq">
+<h2>Questions</h2>
+<details class="faq"><summary>Does it cost anything?</summary><p>No. There&rsquo;s no account and no payment.</p></details>
+<details class="faq"><summary>Does it work on iPhone?</summary><p>Yes. This page works in Safari on iPhone. The board works there too. For a full-screen board on an iPhone or iPad, add the board page to your Home Screen and open it from there.</p></details>
+<details class="faq"><summary>What if I lose the code?</summary><p>Codes are made to be thrown away. Tap <em>New code</em> on the board, or wait: the board makes a fresh one after each pairing and every 10 minutes.</p></details>
+<details class="faq"><summary>Can strangers see or write on my board?</summary><p>No. Only devices that scanned your board&rsquo;s QR code, typed its one-time code, or have its key can reach it. If you shared the key and want to cancel it, tap <em>Start a new private board</em> on the board.</p></details>
+<details class="faq"><summary>This browser remembers my board. How do I stop that?</summary><p>Tap <em>Forget this board</em> above. The pairing lives only in this browser.</p></details>
+</section>
+
+</div>
+</details>
+<p class="smallprint">Flapboard &copy; 2026 23blocks, MIT License. A preview from 2xAI Lab.</p>
 </main>
 <footer id="legal" class="foot"><div class="fin">
 <div class="fbrand"><p class="fname"><svg class="flogo" role="img" aria-label="2xAI Lab" viewBox="-1.11 13.89 115.03 33.22" focusable="false"><path d="M0.00 22.00 L0.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.00 16.00 L8.00 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.00 28.00 L32.00 46.00" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.00 28.50 L20.50 38.50" fill="none" stroke="#1a6fd6" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="44.7" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/><path d="M50.90 33.10 L50.90 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M56.40 33.10 L56.40 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="56.40" cy="27.60" r="1.77" fill="#1a6fd6"/><g transform="translate(69.51,0)"><path d="M0.00 22.00 L0.00 46.00 L8.50 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.20" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/><path d="M25.40 33.10 L25.40 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.90 22.00 L30.90 46.00" fill="none" stroke="currentColor" stroke-width="2.22" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37.10" cy="39.80" r="6.2" fill="none" stroke="currentColor" stroke-width="2.22"/></g></svg></p><p class="ftag">AI meets craft.</p></div>
@@ -145,291 +207,7 @@ html.play, html.play body { height: auto; overflow: visible; cursor: auto; backg
 </div></footer>
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
-<script src="/preview/flapboard-remote/qrcode.js"></script>
-<script src="/preview/flapboard-remote/remote.js?v=1"></script>
-<script>
-const COLS = 8, ROWS = 2;
-const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-/!?&#';
-const Q = new URLSearchParams(location.search);
-const FAST = Q.has('fast');
-const HOLD_MS = (FAST ? 2500 : +Q.get('hold') || 7000) * Math.max(1, +Q.get('slow') || 1);
-
-// ?slow=N runs every motion N times slower (for recording video frame by frame); ?once stops after the last message.
-const SLOW = Math.max(1, +Q.get('slow') || 1), RECORD = Q.has('record');
-const SMALL = Q.get('panel') === 'small';      // the small-panel look (see the CSS); also no brightness filter in the flips
-if (SMALL) document.documentElement.classList.add('small');
-// The messages: two lines each, at most 8 characters a line. ?m=HELLO/WORLD|GOOD/MORNING sets your own.
-const MESSAGES = (Q.get('m') ? Q.get('m').split('|').map(s => s.split('/')) : [
-  ['HELLO', 'WORLD'],
-  ['HAPPY', 'HOLIDAYS'],
-  ['SCAN THE', 'CODE'],
-  ['SEND A', 'MESSAGE'],
-]);
-
-const board = document.getElementById('board');
-const cells = [];
-
-function el(cls, ch) { const d = document.createElement('div'); d.className = cls; const s = document.createElement('span'); s.textContent = ch; d.appendChild(s); return d; }
-
-function makeCell() {
-  const c = document.createElement('div'); c.className = 'cell';
-  const st = el('half top', ' '), sb = el('half bottom', ' '), ft = el('half top flap', ' '), fb = el('half bottom flap', ' ');
-  c.append(st, sb, ft, fb); board.appendChild(c);
-  return { c, st, sb, ft, fb, ch: ' ', target: ' ', lag: Math.random() * 25 * SLOW };   // lag: this flap's own small delay, ms
-}
-for (let i = 0; i < COLS * ROWS; i++) cells.push(makeCell());
-
-function fit() {
-  const r = cells[0].c.getBoundingClientRect();
-  // the glyph fills about 80% of the flap's width and, stretched, about 74% of its height
-  const fs = r.width * 1.18, sy = Math.max(1, (r.height * 0.74) / (fs * 0.72));
-  document.documentElement.style.setProperty('--fs', fs + 'px');
-  document.documentElement.style.setProperty('--sy', sy.toFixed(3));
-  // Centre the capitals on the split line. With line-height 1
-  // the line box is centred, but the capitals sit above its middle; measure them and move them down by the difference.
-  const ctx = document.createElement('canvas').getContext('2d');
-  ctx.font = `700 ${fs}px Flap, "Liberation Sans Narrow", sans-serif`;
-  const m = ctx.measureText('HO'), base = (fs - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
-  const capMid = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
-  document.documentElement.style.setProperty('--dy', (fs / 2 - capMid).toFixed(2) + 'px');
-}
-addEventListener('resize', fit); fit();
-
-const set = (half, ch) => {
-  const sp = half.firstChild, g = half.parentNode.dataset.ghost;
-  if (ch === ' ' && g) { sp.textContent = g; sp.classList.add('ghost'); } else { sp.textContent = ch; sp.classList.remove('ghost'); }
-};
-const next = ch => CHARS[(CHARS.indexOf(ch) + 1) % CHARS.length] ?? ' ';
-// a flap going from a digit (or blank) to a digit (or blank) turns on a number wheel: blank, 0-9, like a real board's count flaps
-const DIGITS = ' 0123456789';
-const step = k => (DIGITS.includes(k.ch) && DIGITS.includes(k.target)) ? DIGITS[(DIGITS.indexOf(k.ch) + 1) % DIGITS.length] : next(k.ch);
-
-// The motor. Sound and movement must be in step, or the board sounds like a horse running at you.
-// One clock drives the whole board, as one motor drives a real one: on each tick every flap that still has to move
-// turns exactly one card. The click for that tick is scheduled on the audio clock for the moment the cards land.
-const TICK_MS = (FAST ? 110 : 130) * SLOW;       // one card per flap per tick: about 7.7 cards a second
-const FALL = 0.42, LAND = 0.30;         // parts of a tick: the top half falls, then the bottom half lands and bounces
-
-function flipVisual(k, cur, nx) {
-  set(k.st, nx); set(k.ft, cur); set(k.fb, nx); set(k.sb, cur);
-  k.ft.style.display = k.fb.style.display = 'block';
-  k.fb.style.transform = 'rotateX(90deg)';
-  const a = k.ft.animate(SMALL ? [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }]
-    : [{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.55)' }],
-    { duration: TICK_MS * FALL, easing: 'ease-in', fill: 'forwards' });
-  a.onfinish = () => {
-    k.ft.style.display = 'none';
-    const b = k.fb.animate(SMALL ? [{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }]
-      : [{ transform: 'rotateX(90deg)', filter: 'brightness(1.25)' }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }],
-      { duration: TICK_MS * LAND, easing: 'cubic-bezier(.3,1.5,.6,1)', fill: 'forwards' });
-    b.onfinish = () => { set(k.sb, nx); k.fb.style.display = 'none'; };
-  };
-}
-
-let tickNo = 0;
-function tick() {
-  tickNo++; DBG.ticks++;
-  const moving = cells.filter(k => k.startAt <= tickNo && k.ch !== k.target);
-  if (Q.has('debug')) { const was = tick.mv || 0; if (moving.length || was) elog(`tick ${tickNo} moving ${moving.length} lat ${Math.round(sound.latency()*1000)}`); tick.mv = moving.length; }
-  if (moving.length && !tick.mv2) sound.open();             // a change starts: sound on
-  if (!moving.length && tick.mv2) sound.hush();             // the flaps have landed: cut it
-  tick.mv2 = moving.length;
-  if (moving.length) {
-    // the cards land FALL of a tick after the tick starts; the speaker plays late by its output latency, so either the
-    // click is scheduled earlier or, if the latency is longer than the fall, the picture waits for the sound
-    const landS = TICK_MS * FALL / 1000, lat = sound.latency();
-    const visWait = Math.max(0, lat - landS) * 1000;
-    sound.clack(moving.length, Math.max(0, landS - lat));
-    const steps = moving.map(k => { const cur = k.ch; if (cur !== ' ' && cur === k.rest) k.c.dataset.ghost = cur; k.ch = step(k); if (k.ch === k.target) k.rest = k.ch; return [k, cur, k.ch]; });
-    const go = () => steps.forEach(([k, cur, nx]) => k.lag > 2 ? setTimeout(() => flipVisual(k, cur, nx), k.lag) : flipVisual(k, cur, nx));
-    visWait > 1 ? setTimeout(go, visWait) : go();
-  }
-  setTimeout(tick, TICK_MS);
-}
-
-function lineCells(text, align) {         // 8 flaps: centred (default), left or right, cut at 8
-  const t = String(text || '').toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, COLS);
-  const left = align === 'left' ? 0 : align === 'right' ? COLS - t.length : Math.floor((COLS - t.length) / 2);
-  return (' '.repeat(left) + t).padEnd(COLS, ' ');
-}
-
-function show(lines, align) {
-  const s = lineCells(lines[0], align) + lineCells(lines[1], align);
-  // the flaps do not all start at once: one column more on each tick, the second row two ticks after the first
-  cells.forEach((k, i) => { k.target = s[i]; k.startAt = tickNo + 1 + (i % COLS) + Math.floor(i / COLS) * 2; });
-}
-
-const settled = () => new Promise(res => { const t = setInterval(() => { if (cells.every(k => k.ch === k.target)) { clearInterval(t); setTimeout(res, TICK_MS); } }, 50); });
-
-// The clatter: one clack per tick, made of a few card slaps a few ms apart, louder when more flaps move.
-// Web Audio only, no files. Off unless ?sound=1.
-const sound = (() => {
-  let on = Q.get('sound') === '1';
-  const ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-  const len = Math.floor(ac.sampleRate * 0.035), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18))   // the card's slap
-    + 0.8 * Math.sin(i / ac.sampleRate * 2 * Math.PI * 900) * Math.exp(-i / (len * 0.10));   // its knock on the stop
-  const out = ac.createGain(); out.gain.value = 0;   // opened while flaps move (OUT: small speakers need it loud)
-  const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination);
-  // Keep the stream open. Chrome closes the sound card after a few seconds of silence, and on some small Linux boxes
-  // reopening it takes long ("device busy"), so the clicks queued and played late.
-  // A loop of noise far below hearing (about -80 dB) keeps the card open all the time.
-  const hush = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), hd = hush.getChannelData(0);
-  for (let i = 0; i < hd.length; i++) hd[i] = (Math.random() * 2 - 1) * 1e-4;
-  const keep = ac.createBufferSource(); keep.buffer = hush; keep.loop = true; keep.connect(ac.destination); keep.start();
-  // Only play a click when the audio clock is really moving; a stalled clock would queue clicks and play them late
-  let lastCT = ac.currentTime, lastWall = performance.now(), flowing = false;
-  setInterval(() => {
-    const ct = ac.currentTime, w = performance.now();
-    flowing = ac.state === 'running' && (ct - lastCT) > 0.6 * (w - lastWall) / 1000;
-    lastCT = ct; lastWall = w;
-  }, 250);
-  function slap(t, gain) {
-    const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.85 + Math.random() * 0.3;
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2000 + Math.random() * 1500; bp.Q.value = 0.8;
-    const g = ac.createGain(); g.gain.value = gain;
-    src.connect(bp); bp.connect(g); g.connect(out); src.start(t);
-    pending.add(src); src.onended = () => pending.delete(src);
-  }
-  const pending = new Set(), OUT = 2.0;
-  return {
-    latency: () => (ac.outputLatency || 0) + (ac.baseLatency || 0),
-    clock: () => ac.currentTime,
-    state: () => ac.state + ' ' + ac.sampleRate,
-    set(v) { on = !!v; if (on && ac.state !== 'running') ac.resume(); },
-    get on() { return on; },
-    // Once the message is done, kill the audio: when the flaps have landed, every click not yet played is cancelled
-    // and the output is cut; the next change opens it again.
-    hush() { pending.forEach(x => { try { x.stop(); } catch (e) {} }); pending.clear();
-      out.gain.cancelScheduledValues(ac.currentTime); out.gain.setValueAtTime(0, ac.currentTime); },
-    open() { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setValueAtTime(OUT, ac.currentTime); },
-    clack(n, inS) {
-      if (RECORD) CLACKS.push([performance.now() / 1000 + inS, n]);
-      if (!on || !flowing) return;
-      DBG.clacks++; elog(`clack n ${n} in ${Math.round(inS*1000)}ms ct ${ac.currentTime.toFixed(3)}`);
-      const t = ac.currentTime + inS, slaps = Math.min(n, 3), gain = Math.min(1, 0.45 + 0.08 * n);
-      for (let j = 0; j < slaps; j++) slap(t + j * 0.004, gain * (j ? 0.6 : 1));
-    },
-  };
-})();
-
-// ?debug: a grey line in the corner: frames a second, motor ticks a second, audio clock speed, clicks played, latency
-const DBG = { ticks: 0, clacks: 0 };
-const elog = e => { if (Q.has('debug')) fetch('api/log?e=' + encodeURIComponent(e)).catch(() => {}); };
-if (Q.has('debug')) {
-  const dbg = document.createElement('div'); dbg.style.cssText = 'position:fixed;right:4px;bottom:2px;font:13px monospace;color:#999;z-index:9';
-  document.body.appendChild(dbg);
-  let frames = 0; (function f() { frames++; requestAnimationFrame(f); })();
-  let t0 = performance.now(), ct0 = sound.clock(), tk0 = 0, cl0 = 0;
-  setInterval(() => {
-    const t = performance.now(), ct = sound.clock(), dt = (t - t0) / 1000;
-    dbg.textContent = `fps ${(frames / dt).toFixed(0)}  ticks/s ${((DBG.ticks - tk0) / dt).toFixed(1)}  audio ${((ct - ct0) / dt).toFixed(2)}x  clicks ${DBG.clacks - cl0}  lat ${(sound.latency() * 1000).toFixed(0)}ms  ${sound.state()}  moving ${cells.filter(k => k.ch !== k.target).length}`;
-    frames = 0; t0 = t; ct0 = ct; tk0 = DBG.ticks; cl0 = DBG.clacks;
-  }, 1000);
-}
-
-// Live: AI Maestro's counts (working, needs you), read every 3 s through flap-server.py. Numbers right-aligned so
-// a change turns only the flaps of the digits that change.
-let live = { working: null, needsYou: null, ok: false };
-async function pollSignals() {
-  if (mode !== 'live') { setTimeout(pollSignals, 1000); return; }
-  try {
-    const d = await (await fetch('api/signals?' + Date.now(), { cache: 'no-store' })).json();
-    if (d && d.counts) live = { working: d.counts.working ?? 0, needsYou: d.counts.needsYou ?? 0, ok: true };
-    else live.ok = false;
-  } catch (e) { live.ok = false; }
-  setTimeout(pollSignals, 3000);
-}
-const row = (label, n) => (label + String(n).padStart(8 - label.length)).slice(0, 8);
-function liveLines() {
-  if (!live.ok) return ['MAESTRO', 'OFFLINE'];
-  return [row('WORK:', live.working), row('NEED:', live.needsYou)];
-}
-function showRaw(lines) {                 // exactly as given, left-aligned, no centring
-  const s = lines.map(l => String(l).toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, COLS).padEnd(COLS, ' ')).join('');
-  cells.forEach((k, i) => { if (k.target !== s[i]) { k.target = s[i]; k.startAt = tickNo + 1 + (i % COLS) + Math.floor(i / COLS) * 2; } });
-}
-
-// Commands (`flap`): it writes control.json next to this page; the page reads it 4 times a second.
-// {"seq": n, "mode": "live" | "cycle" | "stop" | "say", "lines": ["L1", "L2"], "until": epoch ms or 0, "sound": true|false}
-let mode = Q.get('mode') || 'cycle', sayLines = null, sayUntil = 0, seq = -1, wake = null;
-const nap = ms => new Promise(r => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
-async function poll() {
-  try {
-    const c = await (await fetch('control.json?' + Date.now(), { cache: 'no-store' })).json();
-    if (typeof c.sound === 'boolean' && c.sound !== sound.on) sound.set(c.sound);
-    if (c.seq !== seq) {
-      seq = c.seq; mode = c.mode || 'live';
-      if (mode === 'say') { sayLines = c.lines || ['', '']; sayUntil = c.until || 0; show(sayLines); }
-      // stop: no new message; flaps still turning land on the word they were going to, then the board holds
-      wake && wake();
-    }
-    setTimeout(poll, 250);
-  } catch (e) { setTimeout(poll, 5000); /* no control file (a plain web server): keep cycling, look again later */ }
-}
-
-// Click or press a key for sound (browsers allow sound only after you touch the page). ?sound=1 starts with it on.
-if (Q.get('sound') !== '0' && !RECORD) {
-  const hint = document.createElement('div'); hint.textContent = 'click for sound';
-  hint.style.cssText = 'position:fixed;right:10px;bottom:6px;font:12px sans-serif;color:#b8b9bd;opacity:.7;z-index:9';
-  /* play page: the Sound button replaces the in-board hint */
-  const go = e => { if (e.target && e.target.closest && e.target.closest('#snd')) return;   // the play page's Sound button handles itself
-    sound.set(true); hint.remove(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); };
-  addEventListener('pointerdown', go); addEventListener('keydown', go);
-}
-
-// ?record: every clack is logged with its time, so tools/make-video.sh can lay the same sound under a screen recording.
-// window.renderAudio(t0, seconds) renders those clacks, time-scaled by 1/SLOW from t0, with the same synthesis, as WAV.
-const CLACKS = [];
-window.renderAudio = async (t0, secs) => {
-  const sr = 48000, oc = new OfflineAudioContext(1, Math.ceil(sr * secs), sr);
-  const len = Math.floor(sr * 0.035), buf = oc.createBuffer(1, len, sr), d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18)) + 0.8 * Math.sin(i / sr * 2 * Math.PI * 900) * Math.exp(-i / (len * 0.10));
-  const out = oc.createGain(); out.gain.value = 2.0; const comp = oc.createDynamicsCompressor(); out.connect(comp); comp.connect(oc.destination);
-  for (const [t, n] of CLACKS) {
-    const at = (t - t0) / SLOW; if (at < 0 || at > secs) continue;
-    const slaps = Math.min(n, 3), gain = Math.min(1, 0.45 + 0.08 * n);
-    for (let j = 0; j < slaps; j++) {
-      const src = oc.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.85 + Math.random() * 0.3;
-      const bp = oc.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2000 + Math.random() * 1500; bp.Q.value = 0.8;
-      const g = oc.createGain(); g.gain.value = gain * (j ? 0.6 : 1); src.connect(bp); bp.connect(g); g.connect(out); src.start(at + j * 0.004);
-    }
-  }
-  const r = (await oc.startRendering()).getChannelData(0), b = new DataView(new ArrayBuffer(44 + r.length * 2));
-  const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
-  w(0, 'RIFF'); b.setUint32(4, 36 + r.length * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true);
-  b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
-  w(36, 'data'); b.setUint32(40, r.length * 2, true);
-  r.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
-  let s = ''; const u = new Uint8Array(b.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
-  return btoa(s);
-};
-
-(async () => {
-  await document.fonts.ready; fit();
-  if (RECORD) {   // a white flash marks t0 in the recording, so the sound can be lined up with the picture
-    await new Promise(r => setTimeout(r, 1500 * SLOW));
-    const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99'; document.body.appendChild(f);
-    window.T0 = performance.now() / 1000; await new Promise(r => setTimeout(r, 120 * SLOW)); f.remove();
-    await new Promise(r => setTimeout(r, 1000 * SLOW));
-  }
-  cells.forEach(k => { k.startAt = 0; });
-  tick(); /* hosted copy: no control.json or AI Maestro server, so no polling (avoids 404s) */
-  let i = 0;
-  for (;;) {
-    if (mode === 'say' && sayUntil && Date.now() > sayUntil) mode = 'live';
-    if (mode === 'live') { showRaw(liveLines()); await nap(1000); continue; }
-    if (mode !== 'cycle') { await nap(500); continue; }
-    show(MESSAGES[i]); i = (i + 1) % MESSAGES.length;
-    await Promise.race([settled(), new Promise(r => { wake = r; })]);
-    if (mode !== 'cycle') continue;
-    if (Q.has('once') && i === 0) { await nap(HOLD_MS); window.DONE = true; mode = 'stop'; continue; }
-    await nap(HOLD_MS);
-  }
-})();
-
-
-</script>
-<script src="/preview/flapboard-remote/board.js?v=1"></script>
+<script src="/preview/flapboard-remote/remote.js?v=2"></script>
+<script src="/preview/flapboard-remote/send.js?v=2"></script>
 </body>
 </html>
