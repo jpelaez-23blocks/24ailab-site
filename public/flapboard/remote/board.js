@@ -1,4 +1,4 @@
-/* Flapboard Remote (preview): the board page. Uses the board engine (show, mode, wake, sound) defined just before it. */
+/* Flapboard Remote: the board page. Uses the board engine (show, mode, wake, sound) defined just before it. */
 (() => {
   const $ = id => document.getElementById(id);
   const l1 = $('l1'), l2 = $('l2'), snd = $('snd'), tip = $('tip');
@@ -13,10 +13,11 @@
   paintSound();
 
   // ---- the remote link
+  let codeOpen = true, pairedOnce = false, openTimer = 0;
   let owned = false;   // true when this page made the room (then closing the page ends it)
   let pair = null, conn = null, code = null, codeTimer = 0, counts = { boards: 1, senders: 0 }, lastTotal = 0;
   const tag = $('pairtag'), qrEl = $('qr'), rstat = $('rstat'), rstatT = $('rstat-t');
-  const senderUrl = p => location.origin + '/preview/flapboard-remote/#' + p.room + '.' + p.secret;   // the control page
+  const senderUrl = p => location.origin + '/flapboard/remote/#' + p.room + '.' + p.secret;   // the control page
 
   function showRemote(lines, align) {          // a message from the room: flip it onto the board
     mode = 'stop'; sayLines = lines; show(lines, align); wake && wake();
@@ -37,7 +38,7 @@
     qrEl.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
     $('pt-code').textContent = code ? FBR.fmtCode(code) : '········';
     $('open-send').href = '../#' + pair.room + '.' + pair.secret;   // fragment only: never sent to the server
-    if (!qrHidden) tag.hidden = false;
+    paintTag();
   }
   async function refreshCode() {
     clearTimeout(codeTimer);
@@ -61,8 +62,9 @@
   }
   function onMessage(m) {
     if (m.type === 'message') { counts = { boards: m.boards, senders: m.senders }; paintCounts(); showRemote(m.lines, m.align); if (m.sound === false && sound.on) {} }
-    else if (m.type === 'peers') { const t = m.boards + m.senders; counts = { boards: m.boards, senders: m.senders }; paintCounts(); lastTotal = t; }
-    else if (m.type === 'code-used') refreshCode();
+    else if (m.type === 'peers') { const t = m.boards + m.senders; counts = { boards: m.boards, senders: m.senders }; paintCounts(); if (t > lastTotal) paired(); lastTotal = t; }
+    else if (m.type === 'code-used') { paired(); refreshCode(); }
+    else if (m.type === 'show-code') { refreshCode(); setCodeOpen(true); }   // a paired phone tapped "Add a phone"
   }
   function endOwned() {   // leaving a room this page made: end it on the server so its key stops working
     if (pair && owned) { if (conn) conn.sendRaw({ type: 'close' }); FBR.endRoom(pair); }
@@ -71,8 +73,7 @@
   async function start(p) {
     endOwned();
     if (conn) { conn.close(); conn = null; }
-    if ($('keybox')) { $('keybox').hidden = true; $('keyroom').textContent = $('keysecret').textContent = ''; }
-    clearTimeout(codeTimer); code = null; tag.hidden = true;
+    clearTimeout(codeTimer); code = null; pairedOnce = false; codeOpen = true; clearTimeout(openTimer); tag.hidden = true;
     rstat.className = 'rstat'; rstatT.textContent = p ? 'Joining the board…' : 'Setting up a private board…';
     if (!p) {
       const r = await FBR.createRoom();
@@ -103,11 +104,21 @@
   $('cycle').addEventListener('click', () => { turnSoundOn(); mode = 'cycle'; wake && wake(); tip.textContent = 'Playing the greeting.'; });
 
   // ---- QR tag: tap to shrink, tap again to show; the button hides it entirely
-  let qrHidden = false;
+  // The code shows until the first phone (or board) pairs; after that the board is only flaps. A paired phone's
+  // "Add a phone" (a show-code message through the room) brings a fresh code back; it hides again after the next
+  // pairing, or when that code expires (10 minutes). The board itself has no buttons.
+  function paintTag() {
+    tag.hidden = !pair || !codeOpen;
+    if (!codeOpen) tag.classList.remove('mini', 'big');
+  }
+  function setCodeOpen(v) {
+    codeOpen = v; clearTimeout(openTimer);
+    if (v && pairedOnce) openTimer = setTimeout(() => setCodeOpen(false), 10 * 60 * 1000);
+    paintTag();
+  }
+  function paired() { pairedOnce = true; setCodeOpen(false); }
   // tap: bigger (easy to scan) -> tiny dot -> back to normal
-  tag.addEventListener('click', e => { e.stopPropagation(); if (tag.classList.contains('big')) { tag.classList.remove('big'); tag.classList.add('mini'); } else if (tag.classList.contains('mini')) tag.classList.remove('mini'); else tag.classList.add('big'); });
-  $('qrbtn').addEventListener('click', () => { qrHidden = !qrHidden; tag.hidden = qrHidden || !pair; tag.classList.remove('mini', 'big'); $('qrbtn').textContent = qrHidden ? 'Show code' : 'Hide code'; $('qrbtn').setAttribute('aria-pressed', String(!qrHidden)); });
-  $('newcode').addEventListener('click', () => { refreshCode(); tag.classList.remove('mini'); if (qrHidden) $('qrbtn').click(); });
+  tag.addEventListener('click', e => { e.stopPropagation(); tag.classList.toggle('big'); });
 
   // ---- join another board with its one-time code
   const jmsg = $('jmsg');
@@ -121,18 +132,6 @@
     $('jcode').value = ''; jmsg.textContent = 'Joined. This board now shows the same messages.';
     start({ room: r.room, secret: r.secret });
   });
-  // ---- key for an AI agent or a script: hidden until asked for, then copied
-  const keyBox = $('keybox');
-  function keyText() { return 'FLAPBOARD_ROOM=' + pair.room + '\nFLAPBOARD_KEY=' + pair.secret; }
-  $('copykey').addEventListener('click', async () => {
-    if (!pair) return;
-    $('keyroom').textContent = pair.room; $('keysecret').textContent = pair.secret; keyBox.hidden = false;
-    let done = false;
-    try { await navigator.clipboard.writeText(keyText()); done = true; } catch (e) {}
-    if (!done) { const r = document.createRange(); r.selectNodeContents($('keyvals')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { done = document.execCommand('copy'); } catch (e) {} }
-    $('keymsg').textContent = done ? 'Copied. Paste it into your agent or script settings, not into a chat or a public file.' : 'Select the two lines above and copy them.';
-  });
-  $('hidekey').addEventListener('click', () => { keyBox.hidden = true; $('keyroom').textContent = $('keysecret').textContent = ''; $('keymsg').textContent = ''; });
 
   // ---- full screen: the board fills the screen; iPhone gets the board-only view
   const stage = $('stage'), btn = $('fs'), x = $('fsx'), root = document.documentElement;
@@ -164,5 +163,5 @@
   addEventListener('orientationchange', () => setTimeout(refit, 150));
   if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (isFull()) refit(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && isFull()) wakeOn(); });
-  window.FBR_BOARD = { get room() { return pair && pair.room; }, get code() { return code; }, get counts() { return counts; }, enterFallback };
+  window.FBR_BOARD = { get room() { return pair && pair.room; }, get code() { return code; }, get counts() { return counts; }, get codeShown() { return !tag.hidden; }, enterFallback };
 })();

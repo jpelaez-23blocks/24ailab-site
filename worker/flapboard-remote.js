@@ -136,6 +136,11 @@ async function api(request, env, url) {
     const r = await stub.post(secret, body, ip);
     return json(r.body, r.status, r.retry ? { "retry-after": String(r.retry) } : {});
   }
+  // POST /api/flapboard/rooms/<room>/show-code -> boards show a fresh pairing code ("Add a phone")
+  if (action === "show-code" && parts.length === 3 && request.method === "POST") {
+    const r = await stub.showCodeHttp(secret, ip);
+    return json(r.body, r.status, r.retry ? { "retry-after": String(r.retry) } : {});
+  }
   // GET /api/flapboard/rooms/<room> -> {boards, senders, state}
   if (action === "" && parts.length === 2 && request.method === "GET") {
     const r = await stub.status(secret); return json(r.body, r.status);
@@ -211,6 +216,18 @@ export class FlapRoom extends DurableObject {
     return { status: 200, body: { ok: true, ...this.counts(), state: await this.getState() } };
   }
   async codeUsed() { this.broadcast({ type: "code-used" }); }
+  // "Add a phone": ask every board in the room to show a fresh pairing code again
+  async showCode(ip) {
+    const wait = this.limit(ip);
+    if (wait) return { status: 429, retry: wait, body: { ok: false, error: "rate_limited", message: "One moment, then try again.", retryAfter: wait } };
+    const c = this.counts(); this.broadcast({ type: "show-code" });
+    return { status: 200, body: { ok: true, boards: c.boards } };
+  }
+  async showCodeHttp(secret, ip) {
+    if (!(await this.meta())) return { status: 404, body: { ok: false, error: "no_room", message: "No such room (it may have closed)." } };
+    if (!(await this.verify(secret))) return { status: 403, body: { ok: false, error: "forbidden", message: "Wrong secret for this room." } };
+    return this.showCode(ip);
+  }
   // End the room now: every socket is closed (4410) and everything stored is deleted, so the old key stops working.
   async end(secret) {
     if (!(await this.meta())) return { ok: true };
@@ -251,6 +268,7 @@ export class FlapRoom extends DurableObject {
     }
     if (m.type === "message") { const r = await this.apply(m, a.ip); if (r.status !== 200) send({ type: "error", ...r.body, id: m.id }); else send({ type: "ack", id: m.id }); return; }
     if (m.type === "state") { send({ type: "state", ...this.counts(), state: await this.getState() }); return; }
+    if (m.type === "show-code") { const r = await this.showCode(a.ip); send(r.status === 200 ? { type: "ack", id: m.id } : { type: "error", ...r.body, id: m.id }); return; }
     if (m.type === "close") {   // only a board may end the room (its page is closing); the secret was checked at hello
       if (a.role !== "board") { send({ type: "error", error: "forbidden", message: "Only a board can close the room." }); return; }
       await this.wipe();

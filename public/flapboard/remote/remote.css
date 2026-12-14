@@ -1,5 +1,5 @@
-/* Flapboard Remote (preview). Built on the site tokens in /styles.css and the Flapboard play-page look.
-   Copied from /flapboard/flapboard.css (play-page parts) so this preview stays independent of that file. */
+/* Flapboard Remote. Built on the site tokens in /styles.css and the Flapboard play-page look.
+   Copied from /flapboard/flapboard.css (play-page parts) so these pages stay independent of that file. */
 main.doc.play { max-width: 860px; padding-bottom: 120px; }
 main.doc.play .back { margin: 0 0 14px; font-size: 14px; }
 main.doc .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
@@ -133,7 +133,7 @@ main.doc.send .eff { margin: 0 0 14px; }
 .keybox .keywarn { margin: 0 0 10px; color: #6b4a12; font-size: 14px; }
 .keybox pre { margin: 0; padding: 10px 12px; border-radius: 10px; background: #17202c; color: #e6edf5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
 
-/* ---------- control page (/preview/flapboard-remote/) ---------- */
+/* ---------- control page (/flapboard/remote/) ---------- */
 main.doc.ctl { max-width: 600px; }
 .pairbox h2 { font-size: 17px; margin: 0 0 8px; }
 .pairsteps { margin: 0 0 12px; padding-left: 20px; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
@@ -186,3 +186,9 @@ details.faq p { margin: 6px 0 2px; color: var(--muted); }
 
 
 .sstat.note { color: #8a5a12; }
+
+
+/* control page: tools under the ready-made messages */
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.tools .btn { font-size: 13.5px; }
+#keybox2 { margin-top: 8px; }

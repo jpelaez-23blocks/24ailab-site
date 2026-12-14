@@ -1,4 +1,4 @@
-/* Flapboard Remote (preview): the control page (pair, type, send) and its help. */
+/* Flapboard Remote: the control page (pair, type, send) and its help. */
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'fbr-send';
@@ -77,15 +77,23 @@
   // ---- key for an agent (help section): only shown when asked for
   function paintKey() {
     const b = $('copykey2'); if (!b) return;
-    b.disabled = !pair; $('keyvals2').hidden = true; $('keyvals2').textContent = '';
-    $('keymsg2').textContent = pair ? '' : 'Pair with a board first.';
+    b.disabled = !pair; $('keybox2').hidden = true; $('keyvals2').textContent = ''; $('keymsg2').textContent = ''; $('toolmsg').textContent = '';
   }
   $('copykey2').addEventListener('click', async () => {
     if (!pair) return;
     const txt = 'FLAPBOARD_ROOM=' + pair.room + '\n' + 'FLAPBOARD_KEY=' + pair.secret;
-    $('keyvals2').textContent = txt; $('keyvals2').hidden = false;
+    $('keyvals2').textContent = txt; $('keybox2').hidden = false;
     let done = false; try { await navigator.clipboard.writeText(txt); done = true; } catch (e) {}
-    $('keymsg2').textContent = done ? 'Copied. Treat it like a password: anyone with it can write on this board.' : 'Copy the two lines below. Treat them like a password.';
+    $('keymsg2').textContent = done ? 'Copied. Paste it into your agent or script settings, not into a chat or a public file.' : 'Copy the two lines above.';
+  });
+  // ---- "Add a phone": the board shows a fresh QR code and pairing code (for 10 minutes, or until the next pairing)
+  $('addphone').addEventListener('click', async () => {
+    if (!pair) return;
+    const tm = $('toolmsg'); tm.className = 'sstat'; tm.textContent = 'Asking the board…';
+    const r = await FBR.api('/rooms/' + pair.room + '/show-code', { secret: pair.secret });
+    if (r.ok) tm.textContent = r.boards ? 'The board is showing a fresh code. Scan it with the other phone within 10 minutes.' : 'No board is open right now.';
+    else if (r.status === 403 || r.status === 404) { FBR.store.clear(KEY); showPairing(GONE); }
+    else { tm.className = 'sstat bad'; tm.textContent = r.message || 'Could not reach the board. Try again.'; }
   });
   // ---- help: closed by default; #help (or #help-agents, …) opens it
   const help = $('help');

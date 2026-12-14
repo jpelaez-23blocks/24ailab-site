@@ -1,4 +1,4 @@
-/* Flapboard Remote (preview): the browser side of the pairing protocol. 2xAI Lab, 2026.
+/* Flapboard Remote: the browser side of the pairing protocol. 2xAI Lab, 2026.
    The room secret is the write key. It arrives in the URL fragment (#room.secret), which browsers never send to a
    server; the inline script at the top of each page moves it into window.__fbrPair and wipes it from the address bar
    before analytics loads. From then on it only travels in an Authorization header or inside a WebSocket message. */
