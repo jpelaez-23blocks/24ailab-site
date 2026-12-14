@@ -21,6 +21,13 @@
 <title>Play with Flapboard · 2xAI Lab</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<!-- Home Screen web app: opened from the Home Screen, the play page runs without Safari's bars -->
+<link rel="manifest" href="/flapboard/play/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flapboard">
+<link rel="apple-touch-icon" sizes="180x180" href="/flapboard/play/icon-180.png">
 <meta name="description" content="Play with Flapboard, a split-flap board in one web page. Type two short lines and watch them clatter into place.">
 <link rel="canonical" href="https://24ailab.com/flapboard/play/">
 <meta property="og:type" content="website">
@@ -41,7 +48,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/flapboard/flapboard.css?v=3">
+<link rel="stylesheet" href="/flapboard/flapboard.css?v=4">
 <!-- Copied from 2xAILab/flapboard board/index.html (MIT, Copyright (c) 2026 23blocks; see LICENSE.txt). -->
 <!-- Flapboard: a split-flap board, like the old mechanical airport boards, in one page. 2 rows of 8 flaps. 23blocks, 2026.
      Each flap only turns forward through CHARS, one card at a time, like the mechanical boards.
@@ -128,7 +135,13 @@ html.play, html.play body { height: auto; overflow: visible; cursor: auto; backg
     <button type="button" class="btn fs" id="fs"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full screen</button>
   </div>
 </form>
-<p class="fs-tip" id="fs-tip" hidden>Tip: turn your phone sideways. Add to Home Screen for a true full-screen board.</p>
+<p class="fs-tip" id="fs-tip" hidden>Tip: turn your phone sideways for a bigger board.</p>
+<section class="a2hs" id="a2hs" hidden aria-labelledby="a2hs-h">
+<h2 id="a2hs-h">Full screen from your Home Screen</h2>
+<p class="lead">In the browser, Full screen still leaves the browser&rsquo;s bars on some phones, especially in landscape. Add Flapboard to your Home Screen and open it from its icon: it fills the screen, edge to edge.</p>
+<p data-os="ios"><strong>iPhone or iPad (Safari):</strong> tap Share, then &ldquo;Add to Home Screen&rdquo;, then open Flapboard from the new icon.</p>
+<p data-os="android"><strong>Android (Chrome):</strong> tap the menu (&#8942;), then &ldquo;Add to Home screen&rdquo; or &ldquo;Install app&rdquo;, then open Flapboard from the new icon.</p>
+</section>
 <p class="tip" id="tip" role="status">The board has A&ndash;Z, 0&ndash;9 and . , : - / ! ? &amp; # Turn the sound on to hear the clatter.</p>
 <p class="credit-small">Flapboard &copy; 2026 23blocks, MIT License (<a href="/flapboard/play/LICENSE.txt">license</a>). Letters: Liberation Sans Narrow Bold, SIL Open Font License 1.1 (<a href="/flapboard/play/fonts/LICENSE">license</a>).</p>
 </main>
@@ -143,7 +156,7 @@ html.play, html.play body { height: auto; overflow: visible; cursor: auto; backg
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
 <script>
-const COLS = 8, ROWS = 2;
+let COLS = 8, ROWS = 2;   // the normal board; full screen may use another grid (see fitGrid below)
 const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-/!?&#';
 const Q = new URLSearchParams(location.search);
 const FAST = Q.has('fast');
@@ -242,14 +255,52 @@ function tick() {
   setTimeout(tick, TICK_MS);
 }
 
-function lineCells(text) {               // centred in 8 flaps, cut at 8
-  const t = String(text || '').toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, COLS);
+// Full screen: remember what the board shows, so it can be laid out again when the grid changes
+let shown = { kind: 'show', lines: ['', ''] };
+window.flapReflow = null;
+
+function lineCells(text) {               // centred in 8 flaps, cut at 8 (unchanged on the normal board)
+  const t = String(text || '').toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, 8);
   const left = Math.floor((COLS - t.length) / 2);
   return (' '.repeat(left) + t).padEnd(COLS, ' ');
 }
 
+// Lay the two lines out on the current grid. On 8 x 2 this is exactly the original layout.
+// On a narrower grid each line is wrapped into as few rows as fit, split evenly (or at a space), and the
+// two lines are centred vertically as a block; a blank row separates them when there is room.
+const cleanLine = t => String(t || '').toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, 8).trim();
+function wrapLine(t, cols) {
+  if (t.length <= cols) return [t];
+  const n = Math.ceil(t.length / cols), out = [];
+  if (t.includes(' ')) {                       // keep words whole when they fit
+    let cur = '';
+    for (const w of t.split(/ +/)) {
+      if (cur && (cur + ' ' + w).length > cols) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+    }
+    if (cur) out.push(cur);
+    if (out.every(r => r.length <= cols) && out.length <= n) return out;
+    out.length = 0;
+  }
+  const size = Math.ceil(t.length / n);        // even split: HOLIDAYS on 4 columns -> HOLI / DAYS
+  for (let i = 0; i < t.length; i += size) out.push(t.slice(i, i + size));
+  return out;
+}
+const centreRow = (t, cols) => (' '.repeat(Math.floor((cols - t.length) / 2)) + t).padEnd(cols, ' ');
+function layout(lines, raw) {
+  if (COLS === 8 && ROWS === 2 && !raw) return lineCells(lines[0]) + lineCells(lines[1]);
+  if (COLS === 8 && ROWS === 2 && raw) return lines.map(l => String(l).toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, 8).padEnd(8, ' ')).join('');
+  const a = wrapLine(cleanLine(lines[0]), COLS), b = wrapLine(cleanLine(lines[1]), COLS);
+  const gap = (a.length + b.length < ROWS && a[0] !== '' && b[0] !== '') ? 1 : 0;
+  const rows = a.concat(gap ? [''] : [], b);
+  const top = Math.max(0, Math.floor((ROWS - rows.length) / 2));
+  const all = Array(top).fill('').concat(rows);
+  while (all.length < ROWS) all.push('');
+  return all.slice(0, ROWS).map(r => centreRow(r.slice(0, COLS), COLS)).join('');
+}
+
 function show(lines) {
-  const s = lineCells(lines[0]) + lineCells(lines[1]);
+  shown = { kind: 'show', lines: [lines[0], lines[1]] };
+  const s = layout(shown.lines, false);
   // the flaps do not all start at once: one column more on each tick, the second row two ticks after the first
   cells.forEach((k, i) => { k.target = s[i]; k.startAt = tickNo + 1 + (i % COLS) + Math.floor(i / COLS) * 2; });
 }
@@ -341,7 +392,8 @@ function liveLines() {
   return [row('WORK:', live.working), row('NEED:', live.needsYou)];
 }
 function showRaw(lines) {                 // exactly as given, left-aligned, no centring
-  const s = lines.map(l => String(l).toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, COLS).padEnd(COLS, ' ')).join('');
+  shown = { kind: 'raw', lines: [lines[0], lines[1]] };
+  const s = layout(shown.lines, true);
   cells.forEach((k, i) => { if (k.target !== s[i]) { k.target = s[i]; k.startAt = tickNo + 1 + (i % COLS) + Math.floor(i / COLS) * 2; } });
 }
 
@@ -428,7 +480,7 @@ window.renderAudio = async (t0, secs) => {
   const $ = id => document.getElementById(id);
   const l1 = $('l1'), l2 = $('l2'), snd = $('snd'), tip = $('tip');
   const OK = /[^ A-Z0-9.,:\-\/!?&#]/g;
-  const clean = v => v.toUpperCase().replace(OK, '').slice(0, COLS);
+  const clean = v => v.toUpperCase().replace(OK, '').slice(0, 8);
   [l1, l2].forEach(inp => inp.addEventListener('input', () => { const c = clean(inp.value); if (c !== inp.value) inp.value = c; }));
   const paintSound = () => { snd.textContent = sound.on ? 'Sound on' : 'Sound off'; snd.setAttribute('aria-pressed', String(sound.on)); };
   // called straight from the click/submit handler, so iPhone Safari treats it as a user gesture and lets audio start
@@ -449,6 +501,56 @@ window.renderAudio = async (t0, secs) => {
   paintSound();
 })();
 
+// ---- Full screen grid: fill the stage edge to edge with flaps shaped like the normal board's ----
+// The normal board is 8 x 2 on a 16:9 stage. In full screen the stage is the whole viewport, so pick the
+// number of columns (2-8) whose cells come closest to that flap shape; each 8-character line then wraps
+// into ceil(8 / columns) rows, and the grid gets twice that many rows.
+(() => {
+  const stage = document.getElementById('stage');
+  const root = document.documentElement;
+  const inFull = () => root.classList.contains('boardonly') || (document.fullscreenElement || document.webkitFullscreenElement) === stage;
+  const px = (n, f) => { const v = parseFloat(n); return isNaN(v) ? f : v; };
+  function normalRatio() {   // flap height / width on the normal 16:9 board, from its own padding and gaps
+    const cs = getComputedStyle(root), w = stage.clientWidth || 800, h = w * 9 / 16;
+    const gap = px(cs.getPropertyValue('--gap'), 9), pad = px(cs.getPropertyValue('--pad'), 18);
+    return ((h - 2 * pad - 2.2 * gap) / 2) / ((w - 2 * pad - 7 * gap) / 8);
+  }
+  function choose(w, h) {
+    const want = Math.log(normalRatio());
+    let best = { cols: 8, rows: 2, d: Infinity };
+    for (let cols = 2; cols <= 8; cols++) {
+      const rows = 2 * Math.ceil(8 / cols);
+      const d = Math.abs(Math.log((h / rows) / (w / cols)) - want);
+      if (d < best.d - 1e-6) best = { cols, rows, d };
+    }
+    return best;
+  }
+  function apply(cols, rows) {
+    if (cols === COLS && rows === ROWS) return;
+    COLS = cols; ROWS = rows;
+    root.style.setProperty('--cols', cols); root.style.setProperty('--rows', rows);
+    while (cells.length > cols * rows) cells.pop().c.remove();
+    while (cells.length < cols * rows) cells.push(makeCell());
+    // lay the current message out again on the new grid, without cutting it
+    if (shown.kind === 'raw') showRaw(shown.lines); else show(shown.lines);
+    cells.forEach(k => { k.startAt = 0; });
+  }
+  function fitGrid() {
+    if (!inFull()) { apply(8, 2); root.style.removeProperty('--gap'); root.style.removeProperty('--pad'); root.style.removeProperty('--split'); fit(); return; }
+    const w = stage.clientWidth, h = stage.clientHeight;
+    const g = choose(w, h);
+    // gaps and padding scale with the flap size, so small screens keep the normal board's proportions
+    const k = Math.max(0.35, Math.min(1.6, (w / g.cols) / 100));
+    root.style.setProperty('--gap', (9 * k).toFixed(2) + 'px');
+    root.style.setProperty('--pad', (18 * k).toFixed(2) + 'px');
+    root.style.setProperty('--split', (6 * k).toFixed(2) + 'px');
+    apply(g.cols, g.rows);
+    fit();
+  }
+  window.flapReflow = fitGrid;
+  addEventListener('resize', fitGrid);
+})();
+
 // ---- Full screen: native Fullscreen API where supported; "board-only" fallback (iPhone Safari) ----
 (() => {
   const stage = document.getElementById('stage'), btn = document.getElementById('fs'), x = document.getElementById('fsx');
@@ -460,7 +562,21 @@ window.renderAudio = async (t0, secs) => {
   let fallback = false, lock = null, fadeT = 0, themeWas = null;
   const isFull = () => fallback || fsEl() === stage;
   if (isIOSPhone) document.getElementById('fs-tip').hidden = false;
-  const refit = () => { window.dispatchEvent(new Event('resize')); };
+  // Add to Home Screen instructions: touch devices only, and not when already running from the Home Screen
+  (() => {
+    const box = document.getElementById('a2hs');
+    const ua = navigator.userAgent;
+    const iPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    const touch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
+      || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches;
+    if (!touch || standalone) return;
+    const ios = /iPhone|iPad|iPod/.test(ua) || iPadOS, android = /Android/.test(ua);
+    if (ios) box.querySelector('[data-os="android"]').hidden = true;
+    if (android) box.querySelector('[data-os="ios"]').hidden = true;
+    box.hidden = false;
+  })();
+  const refit = () => { if (window.flapReflow) window.flapReflow(); else window.dispatchEvent(new Event('resize')); };
   function themeBlack(on) {
     let m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; m.content = '#ffffff'; document.head.appendChild(m); }
@@ -505,6 +621,10 @@ window.renderAudio = async (t0, secs) => {
   addEventListener('orientationchange', () => setTimeout(refit, 150));
   if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (isFull()) refit(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && isFull()) wakeOn(); });
+  // Home Screen web app (no Safari bars): start straight in the edge-to-edge board-only mode
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
+    || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches;
+  if (standalone) { root.classList.add('standalone'); enterFallback(); }
 })();
 </script>
 </body>
