@@ -1,4 +1,4 @@
-/* Flapboard preview pages (/preview/flapboard/). Uses the site tokens from /styles.css; nothing here changes other pages. */
+/* Flapboard pages (/flapboard/). Uses the site tokens from /styles.css; nothing here changes other pages. */
 main.doc.fb, main.doc.play { max-width: 860px; padding-bottom: 120px; }  /* room to scroll clear of the cookie banner */
 main.doc.fb .back, main.doc.play .back { margin: 0 0 14px; font-size: 14px; }
 main.doc.fb .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }

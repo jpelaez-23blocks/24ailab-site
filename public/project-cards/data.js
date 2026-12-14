@@ -30,4 +30,18 @@ window.LAB_PROJECTS = [
     why: 'We were juggling terminal after terminal of Claude Code, Codex and other AI tools, and none of them remembered or spoke to each other. We wanted one place where agents become teammates.',
     how: 'An open-source web app from 2xAI Lab and 23blocks that turns terminals into agents with skills, memory and messaging. The Lab runs on it every day.'
   }
+  ,{
+    id: 'flapboard',
+    name: 'Flapboard',
+    pitch: 'The old departure board, in one web page.',
+    era: '2026',
+    tags: ['Split-flap', 'Sound', 'Craft'],
+    accent: '#1a6fd6',
+    hint: 'flapboard',
+    url: '/flapboard/play/',
+    cta: 'Try Flapboard',
+    story: '/flapboard/',
+    why: 'A little vintage, quick and to the point: our open-source Christmas gift for sharing a message with someone you love.',
+    how: 'Two rows of eight flaps turn through the alphabet to spell each message, driven by one rhythm like a real board, with the clatter made in the page. Built by 2xAI Lab, engineered with 23blocks.'
+  }
 ];

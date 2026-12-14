@@ -56,3 +56,15 @@ main.doc .pc h2{font-size:22px;margin:0}
  .hint-fm .a1,.hint-fm .a2{opacity:0}.hint-fm .a3{opacity:1}
  .h-def .wave{opacity:.3;transform:scale(2.4)}
 }
+
+/* Flapboard hint (a miniature split-flap board): a miniature split-flap board turning HELLO WORLD over to HAPPY HOLIDAYS */
+.hint-flapboard .fbk{fill:#4a4b4f}
+.hint-flapboard .fbf{fill:#161618}
+.hint-flapboard .fbs{stroke:#050506;stroke-width:1.5}
+.hint-flapboard .fbc{transform-box:fill-box;transform-origin:center;animation:fb-turn var(--loop) var(--ease) infinite}
+@keyframes fb-turn{0%,40%{transform:scaleY(1)}46%{transform:scaleY(.08)}52%,90%{transform:scaleY(1)}96%{transform:scaleY(.08)}100%{transform:scaleY(1)}}
+.hint-flapboard .fbt{font:700 30px "Liberation Sans Narrow","Arial Narrow",sans-serif;fill:#f1ede2;text-anchor:middle;letter-spacing:6px}
+.hint-flapboard .t1{animation:fb-t1 var(--loop) linear infinite}.hint-flapboard .t2{animation:fb-t2 var(--loop) linear infinite}
+@keyframes fb-t1{0%,42%{opacity:1}48%,92%{opacity:0}98%,100%{opacity:1}}
+@keyframes fb-t2{0%,46%{opacity:0}52%,90%{opacity:1}96%,100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hint-flapboard .t1{opacity:0}.hint-flapboard .t2{opacity:1}}

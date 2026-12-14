@@ -29,6 +29,19 @@
     return s + '</svg>';
   };
 
+  HINTS.flapboard = HINTS.flapboard || function () {
+    // a miniature split-flap board: 2 rows x 8 flaps, turning HELLO WORLD over to HAPPY HOLIDAYS
+    var s = '<svg viewBox="0 0 320 140" aria-hidden="true" focusable="false"><rect x="28" y="14" width="264" height="112" rx="8" class="fbk"/>';
+    for (var r = 0; r < 2; r++) for (var c = 0; c < 8; c++) {
+      var x = 36 + c * 31.5, y = 22 + r * 50;
+      s += '<g class="fbc" style="animation-delay:' + ((c + r * 2) * 0.06).toFixed(2) + 's"><rect x="' + x + '" y="' + y + '" width="27" height="46" rx="3" class="fbf"/>' +
+        '<line x1="' + x + '" x2="' + (x + 27) + '" y1="' + (y + 23) + '" y2="' + (y + 23) + '" class="fbs"/></g>';
+    }
+    s += '<text x="160" y="58" class="fbt t1">HELLO</text><text x="160" y="108" class="fbt t1">WORLD</text>';
+    s += '<text x="160" y="58" class="fbt t2">HAPPY</text><text x="160" y="108" class="fbt t2">HOLIDAYS</text>';
+    return s + '</svg>';
+  };
+
   function gallery(p) {
     if (!p.gallery || !p.gallery.length) return '';
     return '<details class="pc-more"><summary>Screenshots</summary><div class="gallery" aria-label="' + esc(p.name) + ' screenshots">' + p.gallery.map(function (g) {

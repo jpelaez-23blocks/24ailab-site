@@ -1,3 +1,8 @@
 /ai-maestro/v2 /ai-maestro/ 301
 /ai-maestro/v2/ /ai-maestro/ 301
 /ai-maestro/v2/* /ai-maestro/ 301
+/preview/flapboard /flapboard/ 301
+/preview/flapboard/ /flapboard/ 301
+/preview/flapboard/* /flapboard/:splat 301
+/preview/projects-flapboard /projects 301
+/preview/projects-flapboard/ /projects 301
