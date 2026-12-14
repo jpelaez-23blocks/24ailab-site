@@ -40,7 +40,14 @@ const newSecret = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
 async function sha256(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return b64url(new Uint8Array(d)); }
 function sameString(a, b) { if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
 const bearer = req => { const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") || ""); return m ? m[1] : null; };
-const clientIp = req => req.headers.get("cf-connecting-ip") || "local";
+// Limits key on the IPv4 address, or on the /64 network for IPv6 (one home or phone usually owns a whole /64).
+function netKey(ip) {
+  if (!ip.includes(":")) return ip;
+  const [head, tail = ""] = ip.split("::"); const h = head ? head.split(":") : [], t = tail ? tail.split(":") : [];
+  const full = ip.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : h;
+  return full.slice(0, 4).map(x => x.toLowerCase().replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+const clientIp = req => netKey(req.headers.get("cf-connecting-ip") || "local");
 
 // Board text: only the board's characters survive. Accents are folded (NIÑO -> NINO), anything else becomes a space.
 // Up to 2 lines of 8. Lines split on a newline or "|"; one long line is word-wrapped onto two.
