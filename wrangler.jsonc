@@ -1,0 +1,18 @@
+// Cloudflare Workers config for 24ailab.com (Workers Builds project "24ailab-site").
+// The site is still the static files in ./public, served by Workers Static Assets with the same defaults as before
+// (no not_found_handling, default html_handling; _redirects and _headers apply). The script in ./worker only runs
+// for requests that match no file: the Flapboard remote API under /api/flapboard/, everything else goes back to the assets.
+{
+  "name": "24ailab-site",
+  "main": "worker/flapboard-remote.js",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "FLAP_ROOM", "class_name": "FlapRoom" },
+      { "name": "FLAP_PAIRING", "class_name": "FlapPairing" }
+    ]
+  },
+  // SQLite-backed Durable Objects (the only kind the Workers Free plan allows)
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["FlapRoom", "FlapPairing"] } ]
+}
