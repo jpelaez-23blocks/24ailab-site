@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/preview/products/products.css?v=2">
+<link rel="stylesheet" href="/preview/products/products.css?v=3">
 <meta name="theme-color" content="#ffffff">
 </head>
 <body>
@@ -121,23 +121,13 @@
 </section>
 
 <section class="sec" id="waitlist-sec">
-  <div class="wl" id="waitlist" aria-labelledby="h-wl"><div class="wl-inner">
+  <div class="wl" id="waitlist" aria-labelledby="h-wl">
     <h2 id="h-wl">Join the waiting list</h2>
-    <p class="sub">Be the first to know when Wavamp reaches the App Store. We&rsquo;ll send one email at launch.</p>
-    <form id="waitlist-form" novalidate>
-      <label class="fl" for="wl-name">First name <span>(optional)</span></label>
-      <input type="text" id="wl-name" name="firstName" autocomplete="given-name" maxlength="80">
-      <label class="fl" for="wl-email">Email</label>
-      <input type="email" id="wl-email" name="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="wl-email-err">
-      <p class="err" id="wl-email-err" aria-live="polite"></p>
-      <div class="hp" aria-hidden="true"><label>Leave this field empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-      <label class="consent"><input type="checkbox" name="consent" required aria-describedby="wl-consent-err"><span>I agree that 2xAI Lab may email me about the Wavamp launch. I can unsubscribe at any time. See our <a href="/privacy">Privacy Policy</a>.</span></label>
-      <p class="err" id="wl-consent-err" aria-live="polite"></p>
-      <button class="btn pri" type="submit">Join the waiting list</button>
-      <p class="status" id="wl-status" role="status" aria-live="polite"></p>
-    </form>
-  </div></div>
-  <p class="appstore"><strong>App Store: coming soon.</strong> Wavamp for iPhone isn&rsquo;t on the App Store yet. Join the list and we&rsquo;ll tell you the day it is.</p>
+    <p class="sub">Email us to join the waiting list. We&rsquo;ll write when Wavamp lands on the App Store.</p>
+    <a class="btn pri" id="waitlist-cta" href="mailto:hello@24ailab.com?subject=Wavamp%20waiting%20list&body=Please%20add%20me%20to%20the%20Wavamp%20waiting%20list.">Join the waiting list</a>
+    <p class="addr">Or write to us at <strong>hello@24ailab.com</strong></p>
+  </div>
+  <p class="appstore"><strong>App Store: coming soon.</strong> Wavamp for iPhone isn&rsquo;t on the App Store yet.</p>
 </section>
 </main>
 <footer id="legal" class="foot"><div class="fin">
@@ -150,6 +140,5 @@
 </div></footer>
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
-<script src="/preview/products/waitlist.js?v=1" defer></script>
 </body>
 </html>
