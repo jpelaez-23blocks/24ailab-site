@@ -2,7 +2,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const l1 = $('l1'), l2 = $('l2'), snd = $('snd'), tip = $('tip');
-  const KEY = 'fbr-board';
+  // A fresh start every time: a board never remembers its room. Clear anything an older version stored.
+  try { localStorage.removeItem('fbr-board'); sessionStorage.removeItem('fbr-board'); } catch (e) {}
   const clean = v => v.toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, '').slice(0, COLS);
   [l1, l2].forEach(inp => inp.addEventListener('input', () => { const c = clean(inp.value); if (c !== inp.value) inp.value = c; }));
   const paintSound = () => { snd.textContent = sound.on ? 'Sound on' : 'Sound off'; snd.setAttribute('aria-pressed', String(sound.on)); };
@@ -12,6 +13,7 @@
   paintSound();
 
   // ---- the remote link
+  let owned = false;   // true when this page made the room (then closing the page ends it)
   let pair = null, conn = null, code = null, codeTimer = 0, counts = { boards: 1, senders: 0 }, lastTotal = 0;
   const tag = $('pairtag'), qrEl = $('qr'), rstat = $('rstat'), rstatT = $('rstat-t');
   const senderUrl = p => location.origin + '/preview/flapboard-remote/#' + p.room + '.' + p.secret;   // the control page
@@ -53,8 +55,8 @@
     } else if (s === 'offline' || s === 'connecting') {
       if (s === 'offline') { rstat.className = 'rstat offline'; rstatT.textContent = 'Reconnecting…'; }
     } else if (s === 'gone') {
-      rstat.className = 'rstat offline'; rstatT.textContent = 'That board has expired. Starting a new private board…';
-      FBR.store.clear(KEY); setTimeout(() => start(null), 800);
+      rstat.className = 'rstat offline'; rstatT.textContent = 'This board’s room has closed. Starting a fresh one…';
+      pair = null; owned = false; setTimeout(() => start(null), 800);
     }
   }
   function onMessage(m) {
@@ -62,7 +64,12 @@
     else if (m.type === 'peers') { const t = m.boards + m.senders; counts = { boards: m.boards, senders: m.senders }; paintCounts(); lastTotal = t; }
     else if (m.type === 'code-used') refreshCode();
   }
+  function endOwned() {   // leaving a room this page made: end it on the server so its key stops working
+    if (pair && owned) { if (conn) conn.sendRaw({ type: 'close' }); FBR.endRoom(pair); }
+    owned = false;
+  }
   async function start(p) {
+    endOwned();
     if (conn) { conn.close(); conn = null; }
     if ($('keybox')) { $('keybox').hidden = true; $('keyroom').textContent = $('keysecret').textContent = ''; }
     clearTimeout(codeTimer); code = null; tag.hidden = true;
@@ -70,13 +77,16 @@
     if (!p) {
       const r = await FBR.createRoom();
       if (!r.ok) { rstat.className = 'rstat offline'; rstatT.textContent = r.message || 'Could not reach the remote service. The board still works here.'; setTimeout(() => start(null), 20000); return; }
-      p = { room: r.room, secret: r.secret };
-    }
-    pair = p; FBR.store.set(KEY, p);
+      p = { room: r.room, secret: r.secret }; owned = true;
+    } else owned = false;
+    pair = p;
     paintQR();
     conn = FBR.connect(p, 'board', { status, message: onMessage });
   }
-  start(FBR.takeFragment() || FBR.store.get(KEY));
+  start(FBR.takeFragment() || null);   // a #room.key link joins that room; otherwise always a brand-new room
+  // closing or leaving the page ends the room it made; coming back (back/forward cache) starts a fresh one
+  addEventListener('pagehide', () => { endOwned(); if (conn) { conn.close(); conn = null; } pair = null; });
+  addEventListener('pageshow', e => { if (e.persisted) start(null); });
 
   // ---- typing here sends to the room (so every joined board shows it); offline it just shows here
   $('say').addEventListener('submit', async e => {
@@ -123,7 +133,6 @@
     $('keymsg').textContent = done ? 'Copied. Paste it into your agent or script settings, not into a chat or a public file.' : 'Select the two lines above and copy them.';
   });
   $('hidekey').addEventListener('click', () => { keyBox.hidden = true; $('keyroom').textContent = $('keysecret').textContent = ''; $('keymsg').textContent = ''; });
-  $('leave').addEventListener('click', () => { FBR.store.clear(KEY); jmsg.className = 'msg'; jmsg.textContent = 'Started a new private board.'; start(null); });
 
   // ---- full screen: the board fills the screen; iPhone gets the board-only view
   const stage = $('stage'), btn = $('fs'), x = $('fsx'), root = document.documentElement;

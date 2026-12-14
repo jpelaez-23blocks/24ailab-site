@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=2">
+<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=3">
 <style>@font-face { font-family: Flap; src: url(/flapboard/play/fonts/LiberationSansNarrow-Bold.ttf); font-weight: 700; }
 html.play, html.play body { background: var(--bg); background-image: radial-gradient(circle at 20% 10%,#eaf3ff 0,transparent 45%), radial-gradient(circle at 85% 85%,#f4f7fa 0,transparent 50%); }</style>
 </head>
@@ -93,7 +93,7 @@ html.play, html.play body { background: var(--bg); background-image: radial-grad
   <source src="/assets/projects/flapboard-remote/phone-to-board.mp4" type="video/mp4"></video></div>
 <p class="cap">A message typed on a phone, flipping onto the board.</p>
 <ol class="steps">
-  <li><div><h3>Open a board</h3><p>On a TV, a laptop or a tablet, open <a href="board/">the board</a>. It makes its own private room and shows a small QR code in the corner.</p></div>
+  <li><div><h3>Open a board</h3><p>On a TV, a laptop or a tablet, open <a href="board/">the board</a>. Every time you open it, it gets a new private room and a new code, shown as a small QR code in the corner.</p></div>
     <img src="/assets/projects/flapboard-remote/step-1-board.jpg" width="1200" height="676" alt="The board page with a split-flap board and a small QR code in its corner." loading="lazy"></li>
   <li><div><h3>Go full screen</h3><p>Tap <em>Full screen</em> and the board fills the screen. On an iPhone or iPad, add the page to your Home Screen (Share, then <em>Add to Home Screen</em>) and open it from there for a true full-screen board.</p></div>
     <img src="/assets/projects/flapboard-remote/step-2-fullscreen.jpg" width="1200" height="676" alt="The board filling the whole screen, with the QR code in the corner." loading="lazy"></li>
@@ -108,7 +108,7 @@ html.play, html.play body { background: var(--bg); background-image: radial-grad
 
 <section id="help-family">
 <h2>Share one board with family</h2>
-<p>Boards can share a room. Open a board in each home, then on the second board type the first board&rsquo;s code under <em>Join another board</em>. From then on, every message shows on all of them at the same moment, and the board shows how many are connected.</p>
+<p>Boards can share a room. Open a board in each home, then on the second board type the first board&rsquo;s code under <em>Join another board</em>. From then on, every message shows on all of them at the same moment, and the board shows how many are connected. If the first board is closed or reloaded, the shared room ends; join again with its new code.</p>
 <p>It&rsquo;s a nice way to say good morning across countries: one message from the kitchen in Colorado, and it&rsquo;s on the wall in Singapore too.</p>
 <img class="wide" src="/assets/projects/flapboard-remote/family-two-boards.jpg" width="1200" height="332" alt="Two boards side by side, both showing FELIZ NAVIDAD." loading="lazy">
 </section>
@@ -116,9 +116,10 @@ html.play, html.play body { background: var(--bg); background-image: radial-grad
 <section id="help-privacy">
 <h2>Private by design</h2>
 <ul class="how">
-  <li><strong>Every board is its own room.</strong> Each board gets a random room and a long secret key (256 bits). Without the key, nobody can send to it or watch it.</li>
+  <li><strong>A fresh start every time.</strong> Every time you open or reload a board, it gets a new private room with a long random key (256 bits). Without the key, nobody can send to it or watch it.</li>
+  <li><strong>Closing ends it.</strong> When you close the board, its room is ended on our side and the old key stops working. Phones paired with it simply scan the new code next time.</li>
   <li><strong>The short code works once.</strong> The 8-letter code pairs one device, then stops working. It also expires after 10 minutes, and wrong guesses are limited.</li>
-  <li><strong>Nothing piles up.</strong> We keep only the message on the board right now. There&rsquo;s no history, and a room disappears after 24 hours with no use.</li>
+  <li><strong>Nothing piles up.</strong> We keep only the message on the board right now. There&rsquo;s no history. A room ends when its board closes, and any room left idle disappears after 24 hours.</li>
   <li><strong>The key stays with you.</strong> It travels in the part of the link after the #, which browsers never send to a server. The page removes it from the address bar before analytics loads, so it never reaches analytics or our logs.</li>
   <li><strong>No account.</strong> No sign-up, no email, no app to install.</li>
 </ul>
@@ -128,7 +129,7 @@ html.play, html.play body { background: var(--bg); background-image: radial-grad
 <h2>Let your AI agent run the board</h2>
 <p>A board is a lovely place for an agent to say small things: the weather before you leave, a reminder ten minutes before a meeting, a quote for the day, or <span class="nw">BUILD / PASSED</span> when a deploy finishes.</p>
 <h3>1. Get the board&rsquo;s key</h3>
-<p>On the board, tap <em>Copy key for an agent / script</em>. Or, on a paired phone, use the button below. You get two lines, the room and the key. Keep them in your agent&rsquo;s settings or environment, like a password.</p>
+<p>On the board, tap <em>Copy key for an agent / script</em>. Or, on a paired phone, use the button below. You get two lines, the room and the key. Keep them in your agent&rsquo;s settings or environment, like a password. The key works while that board stays open. If the board is closed or reloaded, copy its new key.</p>
 <div class="keyrow"><button type="button" class="btn" id="copykey2" disabled>Copy this board&rsquo;s key</button><span class="msg" id="keymsg2" role="status">Pair with a board first.</span></div>
 <pre class="keyvals" id="keyvals2" hidden></pre>
 <h3>2. Send a message</h3>
@@ -170,7 +171,8 @@ Rules:
 - Only A-Z, 0-9, space and . , : - / ! ? &amp; #  (lowercase becomes uppercase, accents are dropped).
 - Write like a station board: "RAIN|AT 3PM", "STANDUP|IN 10 MIN", "BUILD|PASSED".
 - At most one message every 4 seconds. On HTTP 429, wait Retry-After seconds.
-- A reply of {"ok": true} means it is on the board. 403 means the key is wrong.
+- A reply of {"ok": true} means it is on the board. 403 or 404 means the board
+  was closed or reloaded: stop and ask for its new key.
 - Never print, log or share the key.</code></pre>
 <p>The full details, including WebSockets for live boards, are in <a href="protocol/">the protocol</a>.</p>
 </section>
@@ -188,9 +190,10 @@ Rules:
 <h2>Questions</h2>
 <details class="faq"><summary>Does it cost anything?</summary><p>No. There&rsquo;s no account and no payment.</p></details>
 <details class="faq"><summary>Does it work on iPhone?</summary><p>Yes. This page works in Safari on iPhone. The board works there too. For a full-screen board on an iPhone or iPad, add the board page to your Home Screen and open it from there.</p></details>
+<details class="faq"><summary>Why do I have to pair again?</summary><p>Every time you open a board, it gets a new private code, and closing it ends the old one. It&rsquo;s a small precaution: a code you scanned last week can&rsquo;t reach your board today. Just scan the new code.</p></details>
 <details class="faq"><summary>What if I lose the code?</summary><p>Codes are made to be thrown away. Tap <em>New code</em> on the board, or wait: the board makes a fresh one after each pairing and every 10 minutes.</p></details>
-<details class="faq"><summary>Can strangers see or write on my board?</summary><p>No. Only devices that scanned your board&rsquo;s QR code, typed its one-time code, or have its key can reach it. If you shared the key and want to cancel it, tap <em>Start a new private board</em> on the board.</p></details>
-<details class="faq"><summary>This browser remembers my board. How do I stop that?</summary><p>Tap <em>Forget this board</em> above. The pairing lives only in this browser.</p></details>
+<details class="faq"><summary>Can strangers see or write on my board?</summary><p>No. Only devices that scanned your board&rsquo;s QR code, typed its one-time code, or have its key can reach it. If you shared the key and want to cancel it, close or reload the board: it starts again with a new room and key.</p></details>
+<details class="faq"><summary>This browser remembers my board. How do I stop that?</summary><p>Tap <em>Forget this board</em> above. The pairing lives only in this browser, and it clears itself when the board closes.</p></details>
 </section>
 
 </div>
@@ -207,7 +210,7 @@ Rules:
 </div></footer>
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
-<script src="/preview/flapboard-remote/remote.js?v=2"></script>
-<script src="/preview/flapboard-remote/send.js?v=2"></script>
+<script src="/preview/flapboard-remote/remote.js?v=3"></script>
+<script src="/preview/flapboard-remote/send.js?v=3"></script>
 </body>
 </html>

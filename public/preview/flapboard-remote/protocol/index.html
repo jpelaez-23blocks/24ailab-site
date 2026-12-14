@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=2">
+<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=3">
 <style>
 main.doc.proto { max-width: 820px; padding-bottom: 120px; line-height: 1.6; }
 main.doc.proto h1 { font-size: 34px; letter-spacing: -.5px; margin: 0 0 6px; }
@@ -74,7 +74,8 @@ html.play, html.play body { background: var(--bg); }
   <li><strong>Room.</strong> Every board opens its own private room: an ID of 16 characters (80 random bits). Boards that share a room show the same message at the same moment. That&rsquo;s how a family in different countries can share one board.</li>
   <li><strong>Secret.</strong> Each room has a secret of 32 random bytes (256 bits) in base64url, 43 characters. The secret is the key: you need it to send <em>and</em> to join as a board. The room ID alone opens nothing. The server keeps only a SHA-256 hash of the secret.</li>
   <li><strong>Pairing.</strong> A board shows a QR code that holds <code>https://24ailab.com/preview/flapboard-remote/#ROOM.SECRET</code> (the control page). The part after <code>#</code> is the fragment, which browsers never send to a server. The page takes it out of the address bar before analytics loads. A board also shows an 8-character code, like <code>K7QM-X2PA</code>, for typing in by hand. The code only trades once for the room and secret. It lasts 10 minutes, and guesses are limited per network.</li>
-  <li><strong>State.</strong> The server keeps only what the board is showing now, so a board that joins late shows it too. There is no history, and a room is deleted after 24 hours with no boards and no messages.</li>
+  <li><strong>State.</strong> The server keeps only what the board is showing now, so a board that joins late shows it too. There is no history.</li>
+  <li><strong>A fresh start every time.</strong> The board page makes a new room every time it opens, and ends it when it closes (WebSocket <code>close</code>, plus a beacon to <code>/close</code> with the secret in the body). An ended room is gone: its key gets <code>404</code>, its sockets close with <code>4410</code>, and its pairing code stops working. Rooms left idle are deleted after 24 hours.</li>
 </ul>
 <p class="note">Treat the secret like a house key. Send it only in the <code>Authorization</code> header or inside the WebSocket <code>hello</code>. Never put it in a query string, a log or analytics.</p>
 
@@ -96,6 +97,7 @@ html.play, html.play body { background: var(--bg); }
 <tr><td><code>GET /rooms/{room}</code></td><td>Bearer secret</td><td><code>{boards, senders, state}</code>: who is connected and what the board shows.</td></tr>
 <tr><td><code>POST /rooms</code></td><td>none</td><td>Opens a new private room. Answers <code>{room, secret}</code>.</td></tr>
 <tr><td><code>POST /rooms/{room}/code</code></td><td>Bearer secret</td><td>A new one-time pairing code for the room (10 minutes). Any older code for the room stops working.</td></tr>
+<tr><td><code>POST /rooms/{room}/close</code></td><td>secret in body <code>{"secret"}</code> or Bearer</td><td>Ends the room now. Every socket closes with <code>4410</code>, and the key and code stop working.</td></tr>
 <tr><td><code>POST /pair</code></td><td>none</td><td>Body <code>{code}</code>. Trades a code, once, for <code>{room, secret}</code>.</td></tr>
 <tr><td><code>GET /rooms/{room}/ws</code></td><td>in <code>hello</code></td><td>WebSocket upgrade. See below.</td></tr>
 </table></div>
@@ -145,6 +147,7 @@ await flap(ROOM, SECRET, "GOOD|MORNING");</code></pre>
 <tr><td>&larr; server</td><td><code>{"type":"message","lines":["…","…"],"align","sound","ts","boards","senders"}</code></td><td>Show this now. It goes to everyone in the room, including the sender.</td></tr>
 <tr><td>&larr; server</td><td><code>{"type":"peers","boards","senders"}</code></td><td>Someone joined or left.</td></tr>
 <tr><td>&larr; server</td><td><code>{"type":"code-used"}</code></td><td>The room&rsquo;s pairing code was used. Boards fetch a fresh one.</td></tr>
+<tr><td>board &rarr;</td><td><code>{"type":"close"}</code></td><td>The board is closing: end the room for everyone. Only a board can send this.</td></tr>
 <tr><td>you &rarr;</td><td><code>{"type":"state"}</code></td><td>Ask again for <code>state</code> and the counts.</td></tr>
 <tr><td>you &harr;</td><td><code>{"type":"ping"}</code> &rarr; <code>{"type":"pong"}</code></td><td>Keep-alive. It&rsquo;s answered at the edge without waking the room. Send one every 30 seconds.</td></tr>
 </table></div>
@@ -178,7 +181,7 @@ setInterval(() =&gt; ws.send('{"type":"ping"}'), 30000);   // answered by the ed
 <tr><td><code>413</code></td><td>Message too long.</td></tr>
 <tr><td><code>429</code></td><td>Too fast. Wait for <code>Retry-After</code> seconds.</td></tr>
 <tr><td>close <code>4408</code></td><td>No <code>hello</code> within 15 seconds.</td></tr>
-<tr><td>close <code>4410</code></td><td>The room expired.</td></tr>
+<tr><td>close <code>4410</code></td><td>The room ended (its board closed) or expired.</td></tr>
 </table></div>
 <p style="margin-top:28px"><a href="../">&larr; Flapboard Remote</a></p>
 </main>

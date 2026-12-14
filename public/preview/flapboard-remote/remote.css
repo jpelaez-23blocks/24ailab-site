@@ -184,3 +184,5 @@ details.faq p { margin: 6px 0 2px; color: var(--muted); }
   .steps li { grid-template-columns: 1fr 1.25fr; align-items: center; gap: 20px; }
 }
 
+
+.sstat.note { color: #8a5a12; }

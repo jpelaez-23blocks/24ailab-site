@@ -2,6 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const KEY = 'fbr-send';
+  const GONE = 'That board has closed. Scan the new code on the board to pair again.';
   const s1 = $('s1'), s2 = $('s2'), mini = $('mini'), sstat = $('sstat'), conn$ = $('conn');
   let pair = null, conn = null, align = 'center', counts = { boards: 0, senders: 0 }, shown = ' '.repeat(16), sending = false;
   const cells = [];
@@ -36,13 +37,14 @@
     const r = conn ? await conn.send(msg) : await FBR.sendHttp(pair, msg).then(x => x.ok ? { type: 'ack' } : x);
     sending = false; $('sendb').disabled = false;
     if (r.type === 'ack') { sstat.textContent = counts.boards ? 'Sent. It is flipping onto ' + (counts.boards > 1 ? FBR.plural(counts.boards, 'board', 'boards') : 'the board') + ' now.' : 'Sent. The board will show it when it opens.'; if (navigator.vibrate) navigator.vibrate(15); }
+    else if (r.status === 403 || r.status === 404 || r.error === 'no_room' || r.error === 'forbidden') { FBR.store.clear(KEY); showPairing(GONE); }
     else { sstat.className = 'sstat bad'; sstat.textContent = r.message || 'Could not send. Try again.'; }
   }
   $('sendf').addEventListener('submit', e => { e.preventDefault(); [s1, s2].forEach(x => x.blur()); send(); });
 
   function status(s, info) {
     if (s === 'open') { counts = { boards: info.boards, senders: info.senders }; paintConn('open'); if (info.state && info.state.lines && !s1.value && !s2.value) { paintMini(FBR.layout(info.state.lines, info.state.align)); $('mini-l').textContent = 'On the board now'; } }
-    else if (s === 'gone') { FBR.store.clear(KEY); showPairing('That board is no longer open. Ask for a new code.'); }
+    else if (s === 'gone') { FBR.store.clear(KEY); showPairing(GONE); }
     else paintConn(s);
   }
   function onMessage(m) {
@@ -60,7 +62,7 @@
   function showPairing(msg) {
     if (conn) { conn.close(); conn = null; } pair = null;
     $('sender').hidden = true; $('pairbox').hidden = false; $('lead').textContent = 'Pair with a board, type two short lines, and watch them flip into place.'; paintKey();
-    $('pmsg').className = msg ? 'sstat bad' : 'sstat'; $('pmsg').textContent = msg || '';
+    $('pmsg').className = msg ? 'sstat note' : 'sstat'; $('pmsg').textContent = msg || '';
   }
   $('pairf').addEventListener('submit', async e => {
     e.preventDefault();

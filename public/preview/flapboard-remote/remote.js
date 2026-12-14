@@ -51,6 +51,12 @@
   const redeemCode = code => api('/pair', { body: { code } });
   const newCode = p => api('/rooms/' + p.room + '/code', { secret: p.secret });
   const sendHttp = (p, msg) => api('/rooms/' + p.room + '/message', { secret: p.secret, body: msg });
+  // End a room for good (a board closing). The secret goes in the body, never in the URL. sendBeacon survives page close.
+  function endRoom(p) {
+    const body = JSON.stringify({ secret: p.secret }), url = API + '/rooms/' + p.room + '/close';
+    try { if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' }))) return; } catch (e) {}
+    try { fetch(url, { method: 'POST', body, keepalive: true, credentials: 'omit', headers: { 'content-type': 'text/plain' } }); } catch (e) {}
+  }
 
   // A WebSocket that says hello with the secret, keeps itself alive and reconnects.
   function connect(p, role, on) {
@@ -82,7 +88,7 @@
       tries++; setTimeout(async () => {
         if (stopped) return;
         // a room that no longer exists answers 404 to the upgrade; check with a cheap status call after a few failures
-        if (tries >= 3) { const s = await api('/rooms/' + p.room, { method: 'GET', secret: p.secret }); if (s.status === 404 || s.status === 403) { stopped = true; on.status && on.status('gone', s); return; } }
+        if (tries >= 1) { const s = await api('/rooms/' + p.room, { method: 'GET', secret: p.secret }); if (s.status === 404 || s.status === 403) { stopped = true; on.status && on.status('gone', s); return; } }
         open();
       }, Math.min(15000, 600 * Math.pow(1.7, tries)) + Math.random() * 400);
     }
@@ -96,11 +102,12 @@
         });
       },
       get open() { return !!ws && ws.readyState === 1; },
+      sendRaw(obj) { try { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(obj)); return true; } } catch (e) {} return false; },
       close() { stopped = true; clearInterval(ping); try { ws && ws.close(1000); } catch (e) {} },
     };
   }
   const fmtCode = c => c ? c.slice(0, 4) + '-' + c.slice(4) : '';
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
-  window.FBR = { COLS, ROWS, sanitize, layout, parsePair, store, takeFragment, api, createRoom, redeemCode, newCode, sendHttp, connect, fmtCode, plural, ROOM_RE, SECRET_RE };
+  window.FBR = { COLS, ROWS, sanitize, layout, parsePair, store, takeFragment, api, createRoom, redeemCode, newCode, sendHttp, endRoom, connect, fmtCode, plural, ROOM_RE, SECRET_RE };
 })();

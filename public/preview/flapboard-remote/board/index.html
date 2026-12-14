@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=2">
+<link rel="stylesheet" href="/preview/flapboard-remote/remote.css?v=3">
 <!-- Board copied from 2xAILab/flapboard board/index.html (MIT, Copyright (c) 2026 23blocks; see /flapboard/play/LICENSE.txt). -->
 <style>
 @font-face { font-family: Flap; src: url(/flapboard/play/fonts/LiberationSansNarrow-Bold.ttf); font-weight: 700; }
@@ -126,17 +126,16 @@ html.play, html.play body { height: auto; overflow: visible; cursor: auto; backg
   </div>
   <div class="pane">
     <h2>Join another board</h2>
-    <p>Show the same messages as a board in another home. Type the code shown on that board.</p>
+    <p>Show the same messages as a board in another home. Type the code shown on that board. If that board is closed, the shared room ends.</p>
     <form class="row" id="join" autocomplete="off"><input class="codein" id="jcode" aria-label="Code from the other board" maxlength="9" placeholder="K7QM-X2PA" autocapitalize="characters" autocorrect="off" spellcheck="false"><button type="submit" class="btn pri">Join</button></form>
     <p class="msg" id="jmsg" role="status"></p>
-    <p style="margin:0"><button type="button" class="lnk2" id="leave">Start a new private board</button></p>
   </div>
   <div class="pane wide" id="agentpane">
     <h2>For an AI agent or a script</h2>
     <p>An agent or a script can post to this board with its key. <a href="../#help-agents">How it works</a>.</p>
     <div class="row"><button type="button" class="btn" id="copykey">Copy key for an agent / script</button></div>
     <div class="keybox" id="keybox" hidden>
-      <p class="keywarn"><strong>Treat this like a password.</strong> Anyone with this key can write on this board. To cancel it, start a new private board.</p>
+      <p class="keywarn"><strong>Treat this like a password.</strong> Anyone with this key can write on this board while it stays open. Closing or reloading the board cancels it.</p>
       <pre id="keyvals">FLAPBOARD_ROOM=<span id="keyroom"></span>
 FLAPBOARD_KEY=<span id="keysecret"></span></pre>
       <p class="msg" id="keymsg" role="status"></p>
@@ -144,7 +143,7 @@ FLAPBOARD_KEY=<span id="keysecret"></span></pre>
     </div>
   </div>
 </section>
-<p class="privacy"><strong>Private by default.</strong> Every board starts in its own room with a random 256-bit key, made in Cloudflare&rsquo;s secure random generator. Only a phone or board that scanned this board&rsquo;s QR code or typed its one-time code can write to it. We keep only what the board is showing now, and a room is deleted after a day without use. Developers: <a href="../protocol/">the open protocol</a>.</p>
+<p class="privacy"><strong>A fresh start every time.</strong> Every time you open or reload this page, the board gets a new private room with a random 256-bit key. When you close it, the room ends and its key stops working. Only a phone or board that scanned the QR code or typed the one-time code can write to it. We keep only what the board is showing now. Developers: <a href="../protocol/">the open protocol</a>.</p>
 <p class="credit-small">Flapboard &copy; 2026 23blocks, MIT License (<a href="/flapboard/play/LICENSE.txt">license</a>). Letters: Liberation Sans Narrow Bold, SIL Open Font License 1.1 (<a href="/flapboard/play/fonts/LICENSE">license</a>). QR codes: qrcode-generator, &copy; Kazuhiko Arase, MIT.</p>
 </main>
 <footer id="legal" class="foot"><div class="fin">
@@ -158,7 +157,7 @@ FLAPBOARD_KEY=<span id="keysecret"></span></pre>
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
 <script src="/preview/flapboard-remote/qrcode.js"></script>
-<script src="/preview/flapboard-remote/remote.js?v=2"></script>
+<script src="/preview/flapboard-remote/remote.js?v=3"></script>
 <script>
 const COLS = 8, ROWS = 2;
 const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-/!?&#';
@@ -442,6 +441,6 @@ window.renderAudio = async (t0, secs) => {
 
 
 </script>
-<script src="/preview/flapboard-remote/board.js?v=2"></script>
+<script src="/preview/flapboard-remote/board.js?v=3"></script>
 </body>
 </html>

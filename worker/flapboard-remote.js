@@ -96,7 +96,7 @@ async function api(request, env, url) {
     if (!lim.ok) return err(429, "rate_limited", "Too many new boards from this network. Try again later.", { "retry-after": String(lim.retry) });
     for (let i = 0; i < 3; i++) {
       const id = newRoomId(), secret = newSecret();
-      if (await room(id).init(await sha256(secret))) return json({ ok: true, room: id, secret, idleExpiry: IDLE_MS / 1000 }, 201);
+      if (await room(id).init(await sha256(secret), id)) return json({ ok: true, room: id, secret, idleExpiry: IDLE_MS / 1000 }, 201);
     }
     return err(500, "server_error", "Could not create a room.");
   }
@@ -117,6 +117,14 @@ async function api(request, env, url) {
   if (action === "ws" && parts.length === 3) {
     if ((request.headers.get("upgrade") || "").toLowerCase() !== "websocket") return err(426, "upgrade_required", "Connect with a WebSocket.");
     return stub.fetch(request);
+  }
+  // POST /api/flapboard/rooms/<room>/close  {secret}  -> ends the room now (a board sends this as a beacon when it closes)
+  if (action === "close" && parts.length === 3 && request.method === "POST") {
+    const body = await readJson(request);
+    const s = bearer(request) || (body && typeof body.secret === "string" ? body.secret : "");
+    if (!SECRET_RE.test(s)) return err(401, "unauthorized", "Send the room secret in the body or as a Bearer token.");
+    const r = await stub.end(s);
+    return json(r.ok ? { ok: true, closed: true } : { ok: false, error: r.error }, r.ok ? 200 : r.status);
   }
   const secret = bearer(request);
   if (!secret || !SECRET_RE.test(secret)) return err(401, "unauthorized", "Send the room secret as a Bearer token.", { "www-authenticate": "Bearer" });
@@ -155,9 +163,9 @@ export class FlapRoom extends DurableObject {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"type":"ping"}', '{"type":"pong"}'));
   }
   async meta() { if (this._meta === undefined) this._meta = (await this.ctx.storage.get("meta")) || null; return this._meta; }
-  async init(hash) {
+  async init(hash, room) {
     if (await this.meta()) return false;
-    this._meta = { hash, created: Date.now(), last: Date.now() };
+    this._meta = { hash, room, created: Date.now(), last: Date.now() };
     await this.ctx.storage.put("meta", this._meta);
     await this.ctx.storage.setAlarm(Date.now() + IDLE_MS);
     return true;
@@ -203,6 +211,19 @@ export class FlapRoom extends DurableObject {
     return { status: 200, body: { ok: true, ...this.counts(), state: await this.getState() } };
   }
   async codeUsed() { this.broadcast({ type: "code-used" }); }
+  // End the room now: every socket is closed (4410) and everything stored is deleted, so the old key stops working.
+  async end(secret) {
+    if (!(await this.meta())) return { ok: true };
+    if (!(await this.verify(secret))) return { ok: false, status: 403, error: "forbidden" };
+    await this.wipe();
+    return { ok: true };
+  }
+  async wipe() {
+    const m = await this.meta();
+    if (m && m.room) { try { await this.env.FLAP_PAIRING.get(this.env.FLAP_PAIRING.idFromName("global")).revoke(m.room); } catch {} }
+    for (const ws of this.ctx.getWebSockets()) { try { ws.send('{"type":"closed"}'); ws.close(4410, "room closed"); } catch {} }
+    await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); this._meta = null; this.state = null;
+  }
 
   async fetch(request) {
     if (!(await this.meta())) return new Response("No such room", { status: 404 });
@@ -230,6 +251,11 @@ export class FlapRoom extends DurableObject {
     }
     if (m.type === "message") { const r = await this.apply(m, a.ip); if (r.status !== 200) send({ type: "error", ...r.body, id: m.id }); else send({ type: "ack", id: m.id }); return; }
     if (m.type === "state") { send({ type: "state", ...this.counts(), state: await this.getState() }); return; }
+    if (m.type === "close") {   // only a board may end the room (its page is closing); the secret was checked at hello
+      if (a.role !== "board") { send({ type: "error", error: "forbidden", message: "Only a board can close the room." }); return; }
+      await this.wipe();
+      return;
+    }
     send({ type: "error", error: "unknown_type" });
   }
   async webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch {} this.broadcast({ type: "peers", ...this.counts(ws) }, ws); }
@@ -279,6 +305,11 @@ export class FlapPairing extends DurableObject {
     if (!v || v.exp < Date.now()) { this.allow("fail:" + ip, 10, 10 * 60 * 1000); this.allow("fail:*", 300, 60 * 1000); return { ok: false }; }
     await this.ctx.storage.delete(["c:" + code, "r:" + v.room]);   // one pairing only
     return { ok: true, room: v.room, secret: v.secret };
+  }
+  async revoke(room) {   // the room ended: its pairing code (and the secret it carries) goes too
+    const code = await this.ctx.storage.get("r:" + room);
+    if (code) await this.ctx.storage.delete(["c:" + code, "r:" + room]);
+    return true;
   }
   async alarm() {   // drop expired codes (and the secrets they carry)
     const now = Date.now(); let next = null;
