@@ -41,7 +41,7 @@ window.LAB_PROJECTS = [
     url: '/preview/flapboard/play/',
     cta: 'Try Flapboard',
     story: '/preview/flapboard/',
-    why: 'We love objects made with care, and few are as satisfying as the split-flap boards that once turned over the departures in airports and stations. Flapboard brings that clatter back to the screen.',
+    why: 'A little vintage, quick and to the point: our open-source Christmas gift for sharing a message with someone you love.',
     how: 'Two rows of eight flaps turn through the alphabet to spell each message, driven by one rhythm like a real board, with the clatter made in the page. Built by 2xAI Lab, engineered with 23blocks.'
   }
 ];
