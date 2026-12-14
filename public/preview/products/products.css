@@ -82,3 +82,4 @@ main.doc.pr .story p.sig{margin:0;font-size:16px;color:var(--muted)}
  .web{padding:20px}
  .shots{margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px}
 }
+.appstore.credit{margin-top:6px;font-size:12px;letter-spacing:.04em;color:var(--muted2)}
