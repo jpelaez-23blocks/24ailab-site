@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Google Consent Mode v2 defaults (before GTM) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  (function(){var c=null;try{c=localStorage.getItem('cookie-consent')}catch(e){}var g=c==='accepted'?'granted':'denied';
+  gtag('consent','default',{ad_storage:g,ad_user_data:g,ad_personalization:g,analytics_storage:g,functionality_storage:'granted',security_storage:'granted',wait_for_update:500});})();
+</script>
+<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WS2SNTLN"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  dataLayer.push({'gtm.start': new Date().getTime(), event:'gtm.js'});
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->
+<title>Flapboard board · 2xAI Lab</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Copied from 2xAILab/flapboard board/index.html (MIT, Copyright (c) 2026 23blocks; see LICENSE.txt). -->
+<!-- Flapboard: a split-flap board, like the old mechanical airport boards, in one page. 2 rows of 8 flaps. 23blocks, 2026.
+     Each flap only turns forward through CHARS, one card at a time, like the mechanical boards.
+     ?sound=1 turns on the clatter (Web Audio, made here; no sound files). ?fast for testing. -->
+<style>
+@font-face { font-family: Flap; src: url(fonts/LiberationSansNarrow-Bold.ttf); font-weight: 700; }
+:root { --cols: 8; --rows: 2; --gap: 9px; --pad: 18px; --split: 6px; }
+/* The housing: brushed grey metal, so the black flaps stand out as objects */
+html, body { margin: 0; height: 100%; overflow: hidden; cursor: default;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, rgba(0,0,0,.025) 1px 2px, transparent 2px 4px),
+              linear-gradient(#55565a, #3e3f43 55%, #4a4b4f); }
+#board {
+  position: absolute; inset: 0; padding: var(--pad);
+  display: grid; gap: calc(var(--gap) * 2.2) var(--gap);
+  grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr);
+}
+/* each flap unit: a dark recess in the housing; the split between its two flaps shows the dark inside */
+.cell { position: relative; perspective: 600px; border-radius: 5px; background: #050506;
+  box-shadow: 0 0 0 3px #26272a, 0 0 0 4px #5d5e62, 0 5px 10px 3px rgba(0,0,0,.55); }
+.half { position: absolute; left: 0; right: 0; height: calc(50% - var(--split) / 2); overflow: hidden; backface-visibility: hidden; }
+.top { top: 0; border-radius: 5px 5px 2px 2px; transform-origin: 50% calc(100% + var(--split) / 2);
+  background: linear-gradient(#202023, #161618); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 -6px 8px -6px rgba(0,0,0,.8); }
+/* the lower flap hangs tilted back: less light overall, darkest just under the split where the upper flap's edge
+   shades it, lighter towards its foot */
+.bottom { bottom: 0; border-radius: 2px 2px 5px 5px; transform-origin: 50% calc(var(--split) / -2);
+  background: linear-gradient(#0b0b0c 0%, #111113 22%, #17171a 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), inset 0 16px 18px -12px rgba(0,0,0,.85); }
+.bottom span { color: #d9d4c8; }
+/* a blank flap still shows a faint print of the last letter it held */
+.half span.ghost { color: rgba(241,237,226,.05); }
+.half span { position: absolute; left: 0; right: 0; height: calc(200% + var(--split)); display: flex; align-items: center; justify-content: center;
+  font: 700 var(--fs, 150px)/1 Flap, "Liberation Sans Narrow", "Arial Narrow", sans-serif; color: #f1ede2;
+  transform: scaleY(var(--sy, 1.5)) translateY(var(--dy, 0px)); }
+.top span { top: 0; }
+.bottom span { top: calc(-100% - var(--split)); }
+/* the hinge axles at both ends of the split: metal pins in a small bracket on the frame */
+.cell::before, .cell::after { content: ""; position: absolute; top: calc(50% - 4px); width: 9px; height: 8px; z-index: 6; border-radius: 3px;
+  background: linear-gradient(#6d6e72, #d9dadd 35%, #9c9da1 55%, #4a4b4f);
+  box-shadow: 0 0 0 1.5px #1b1b1d, 0 1px 2px rgba(0,0,0,.6); }
+.cell::before { left: -5px; }
+.cell::after { right: -5px; }
+.flap { z-index: 3; display: none; }
+.flap.top { box-shadow: 0 2px 2px rgba(0,0,0,.6); }
+
+/* ?panel=small: for a small, cheap screen (low contrast, 1024x600, a slow processor drawing without a GPU). The same
+   board with the differences made larger, so they survive a panel that crushes dark greys into one black, and with
+   fewer soft shadows and filters to draw. Nothing above changes; these rules apply only with html.small. */
+html.small, html.small body { background: linear-gradient(#6b6c71, #515257 55%, #5f6065); }
+html.small { --split: 8px; }
+html.small .cell { background: #000; box-shadow: 0 0 0 2px #1c1d20, 0 0 0 3px #8a8b90; }
+html.small .top { background: linear-gradient(#303035, #25252a); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+html.small .bottom { background: linear-gradient(#0a0a0b 0%, #121214 30%, #19191c 100%); box-shadow: inset 0 2px 0 #000; }
+html.small .bottom span { color: #cfcabd; }
+html.small .half span.ghost { color: rgba(241,237,226,.12); }
+html.small .cell::before, html.small .cell::after { top: calc(50% - 5px); width: 12px; height: 10px;
+  background: linear-gradient(#a0a1a6, #ffffff 35%, #c8c9cd 55%, #6e6f74); box-shadow: 0 0 0 1.5px #111; }
+html.small .cell::before { left: -7px; }
+html.small .cell::after { right: -7px; }
+html.small .flap.top { box-shadow: none; }
+</style>
+</head>
+<body>
+<!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WS2SNTLN" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->
+<div id="board"></div>
+<script>
+const COLS = 8, ROWS = 2;
+const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-/!?&#';
+const Q = new URLSearchParams(location.search);
+const FAST = Q.has('fast');
+const HOLD_MS = (FAST ? 2500 : +Q.get('hold') || 7000) * Math.max(1, +Q.get('slow') || 1);
+
+// ?slow=N runs every motion N times slower (for recording video frame by frame); ?once stops after the last message.
+const SLOW = Math.max(1, +Q.get('slow') || 1), RECORD = Q.has('record');
+const SMALL = Q.get('panel') === 'small';      // the small-panel look (see the CSS); also no brightness filter in the flips
+if (SMALL) document.documentElement.classList.add('small');
+// The messages: two lines each, at most 8 characters a line. ?m=HELLO/WORLD|GOOD/MORNING sets your own.
+const MESSAGES = (Q.get('m') ? Q.get('m').split('|').map(s => s.split('/')) : [
+  ['HELLO', 'WORLD'],
+  ['HAPPY', 'HOLIDAYS'],
+  ['YOUR', 'FRIENDS'],
+  ['AT', '23BLOCKS'],
+]);
+
+const board = document.getElementById('board');
+const cells = [];
+
+function el(cls, ch) { const d = document.createElement('div'); d.className = cls; const s = document.createElement('span'); s.textContent = ch; d.appendChild(s); return d; }
+
+function makeCell() {
+  const c = document.createElement('div'); c.className = 'cell';
+  const st = el('half top', ' '), sb = el('half bottom', ' '), ft = el('half top flap', ' '), fb = el('half bottom flap', ' ');
+  c.append(st, sb, ft, fb); board.appendChild(c);
+  return { c, st, sb, ft, fb, ch: ' ', target: ' ', lag: Math.random() * 25 * SLOW };   // lag: this flap's own small delay, ms
+}
+for (let i = 0; i < COLS * ROWS; i++) cells.push(makeCell());
+
+function fit() {
+  const r = cells[0].c.getBoundingClientRect();
+  // the glyph fills about 80% of the flap's width and, stretched, about 74% of its height
+  const fs = r.width * 1.18, sy = Math.max(1, (r.height * 0.74) / (fs * 0.72));
+  document.documentElement.style.setProperty('--fs', fs + 'px');
+  document.documentElement.style.setProperty('--sy', sy.toFixed(3));
+  // Centre the capitals on the split line. With line-height 1
+  // the line box is centred, but the capitals sit above its middle; measure them and move them down by the difference.
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `700 ${fs}px Flap, "Liberation Sans Narrow", sans-serif`;
+  const m = ctx.measureText('HO'), base = (fs - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+  const capMid = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
+  document.documentElement.style.setProperty('--dy', (fs / 2 - capMid).toFixed(2) + 'px');
+}
+addEventListener('resize', fit); fit();
+
+const set = (half, ch) => {
+  const sp = half.firstChild, g = half.parentNode.dataset.ghost;
+  if (ch === ' ' && g) { sp.textContent = g; sp.classList.add('ghost'); } else { sp.textContent = ch; sp.classList.remove('ghost'); }
+};
+const next = ch => CHARS[(CHARS.indexOf(ch) + 1) % CHARS.length] ?? ' ';
+// a flap going from a digit (or blank) to a digit (or blank) turns on a number wheel: blank, 0-9, like a real board's count flaps
+const DIGITS = ' 0123456789';
+const step = k => (DIGITS.includes(k.ch) && DIGITS.includes(k.target)) ? DIGITS[(DIGITS.indexOf(k.ch) + 1) % DIGITS.length] : next(k.ch);
+
+// The motor. Sound and movement must be in step, or the board sounds like a horse running at you.
+// One clock drives the whole board, as one motor drives a real one: on each tick every flap that still has to move
+// turns exactly one card. The click for that tick is scheduled on the audio clock for the moment the cards land.
+const TICK_MS = (FAST ? 110 : 130) * SLOW;       // one card per flap per tick: about 7.7 cards a second
+const FALL = 0.42, LAND = 0.30;         // parts of a tick: the top half falls, then the bottom half lands and bounces
+
+function flipVisual(k, cur, nx) {
+  set(k.st, nx); set(k.ft, cur); set(k.fb, nx); set(k.sb, cur);
+  k.ft.style.display = k.fb.style.display = 'block';
+  k.fb.style.transform = 'rotateX(90deg)';
+  const a = k.ft.animate(SMALL ? [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }]
+    : [{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.55)' }],
+    { duration: TICK_MS * FALL, easing: 'ease-in', fill: 'forwards' });
+  a.onfinish = () => {
+    k.ft.style.display = 'none';
+    const b = k.fb.animate(SMALL ? [{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }]
+      : [{ transform: 'rotateX(90deg)', filter: 'brightness(1.25)' }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }],
+      { duration: TICK_MS * LAND, easing: 'cubic-bezier(.3,1.5,.6,1)', fill: 'forwards' });
+    b.onfinish = () => { set(k.sb, nx); k.fb.style.display = 'none'; };
+  };
+}
+
+let tickNo = 0;
+function tick() {
+  tickNo++; DBG.ticks++;
+  const moving = cells.filter(k => k.startAt <= tickNo && k.ch !== k.target);
+  if (Q.has('debug')) { const was = tick.mv || 0; if (moving.length || was) elog(`tick ${tickNo} moving ${moving.length} lat ${Math.round(sound.latency()*1000)}`); tick.mv = moving.length; }
+  if (moving.length && !tick.mv2) sound.open();             // a change starts: sound on
+  if (!moving.length && tick.mv2) sound.hush();             // the flaps have landed: cut it
+  tick.mv2 = moving.length;
+  if (moving.length) {
+    // the cards land FALL of a tick after the tick starts; the speaker plays late by its output latency, so either the
+    // click is scheduled earlier or, if the latency is longer than the fall, the picture waits for the sound
+    const landS = TICK_MS * FALL / 1000, lat = sound.latency();
+    const visWait = Math.max(0, lat - landS) * 1000;
+    sound.clack(moving.length, Math.max(0, landS - lat));
+    const steps = moving.map(k => { const cur = k.ch; if (cur !== ' ' && cur === k.rest) k.c.dataset.ghost = cur; k.ch = step(k); if (k.ch === k.target) k.rest = k.ch; return [k, cur, k.ch]; });
+    const go = () => steps.forEach(([k, cur, nx]) => k.lag > 2 ? setTimeout(() => flipVisual(k, cur, nx), k.lag) : flipVisual(k, cur, nx));
+    visWait > 1 ? setTimeout(go, visWait) : go();
+  }
+  setTimeout(tick, TICK_MS);
+}
+
+function lineCells(text) {               // centred in 8 flaps, cut at 8
+  const t = String(text || '').toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, COLS);
+  const left = Math.floor((COLS - t.length) / 2);
+  return (' '.repeat(left) + t).padEnd(COLS, ' ');
+}
+
+function show(lines) {
+  const s = lineCells(lines[0]) + lineCells(lines[1]);
+  // the flaps do not all start at once: one column more on each tick, the second row two ticks after the first
+  cells.forEach((k, i) => { k.target = s[i]; k.startAt = tickNo + 1 + (i % COLS) + Math.floor(i / COLS) * 2; });
+}
+
+const settled = () => new Promise(res => { const t = setInterval(() => { if (cells.every(k => k.ch === k.target)) { clearInterval(t); setTimeout(res, TICK_MS); } }, 50); });
+
+// The clatter: one clack per tick, made of a few card slaps a few ms apart, louder when more flaps move.
+// Web Audio only, no files. Off unless ?sound=1.
+const sound = (() => {
+  let on = Q.get('sound') === '1';
+  const ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  const len = Math.floor(ac.sampleRate * 0.035), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18))   // the card's slap
+    + 0.8 * Math.sin(i / ac.sampleRate * 2 * Math.PI * 900) * Math.exp(-i / (len * 0.10));   // its knock on the stop
+  const out = ac.createGain(); out.gain.value = 0;   // opened while flaps move (OUT: small speakers need it loud)
+  const comp = ac.createDynamicsCompressor(); out.connect(comp); comp.connect(ac.destination);
+  // Keep the stream open. Chrome closes the sound card after a few seconds of silence, and on some small Linux boxes
+  // reopening it takes long ("device busy"), so the clicks queued and played late.
+  // A loop of noise far below hearing (about -80 dB) keeps the card open all the time.
+  const hush = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), hd = hush.getChannelData(0);
+  for (let i = 0; i < hd.length; i++) hd[i] = (Math.random() * 2 - 1) * 1e-4;
+  const keep = ac.createBufferSource(); keep.buffer = hush; keep.loop = true; keep.connect(ac.destination); keep.start();
+  // Only play a click when the audio clock is really moving; a stalled clock would queue clicks and play them late
+  let lastCT = ac.currentTime, lastWall = performance.now(), flowing = false;
+  setInterval(() => {
+    const ct = ac.currentTime, w = performance.now();
+    flowing = ac.state === 'running' && (ct - lastCT) > 0.6 * (w - lastWall) / 1000;
+    lastCT = ct; lastWall = w;
+  }, 250);
+  function slap(t, gain) {
+    const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.85 + Math.random() * 0.3;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2000 + Math.random() * 1500; bp.Q.value = 0.8;
+    const g = ac.createGain(); g.gain.value = gain;
+    src.connect(bp); bp.connect(g); g.connect(out); src.start(t);
+    pending.add(src); src.onended = () => pending.delete(src);
+  }
+  const pending = new Set(), OUT = 2.0;
+  return {
+    latency: () => (ac.outputLatency || 0) + (ac.baseLatency || 0),
+    clock: () => ac.currentTime,
+    state: () => ac.state + ' ' + ac.sampleRate,
+    set(v) { on = !!v; if (on && ac.state !== 'running') ac.resume(); },
+    get on() { return on; },
+    // Once the message is done, kill the audio: when the flaps have landed, every click not yet played is cancelled
+    // and the output is cut; the next change opens it again.
+    hush() { pending.forEach(x => { try { x.stop(); } catch (e) {} }); pending.clear();
+      out.gain.cancelScheduledValues(ac.currentTime); out.gain.setValueAtTime(0, ac.currentTime); },
+    open() { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setValueAtTime(OUT, ac.currentTime); },
+    clack(n, inS) {
+      if (RECORD) CLACKS.push([performance.now() / 1000 + inS, n]);
+      if (!on || !flowing) return;
+      DBG.clacks++; elog(`clack n ${n} in ${Math.round(inS*1000)}ms ct ${ac.currentTime.toFixed(3)}`);
+      const t = ac.currentTime + inS, slaps = Math.min(n, 3), gain = Math.min(1, 0.45 + 0.08 * n);
+      for (let j = 0; j < slaps; j++) slap(t + j * 0.004, gain * (j ? 0.6 : 1));
+    },
+  };
+})();
+
+// ?debug: a grey line in the corner: frames a second, motor ticks a second, audio clock speed, clicks played, latency
+const DBG = { ticks: 0, clacks: 0 };
+const elog = e => { if (Q.has('debug')) fetch('api/log?e=' + encodeURIComponent(e)).catch(() => {}); };
+if (Q.has('debug')) {
+  const dbg = document.createElement('div'); dbg.style.cssText = 'position:fixed;right:4px;bottom:2px;font:13px monospace;color:#999;z-index:9';
+  document.body.appendChild(dbg);
+  let frames = 0; (function f() { frames++; requestAnimationFrame(f); })();
+  let t0 = performance.now(), ct0 = sound.clock(), tk0 = 0, cl0 = 0;
+  setInterval(() => {
+    const t = performance.now(), ct = sound.clock(), dt = (t - t0) / 1000;
+    dbg.textContent = `fps ${(frames / dt).toFixed(0)}  ticks/s ${((DBG.ticks - tk0) / dt).toFixed(1)}  audio ${((ct - ct0) / dt).toFixed(2)}x  clicks ${DBG.clacks - cl0}  lat ${(sound.latency() * 1000).toFixed(0)}ms  ${sound.state()}  moving ${cells.filter(k => k.ch !== k.target).length}`;
+    frames = 0; t0 = t; ct0 = ct; tk0 = DBG.ticks; cl0 = DBG.clacks;
+  }, 1000);
+}
+
+// Live: AI Maestro's counts (working, needs you), read every 3 s through flap-server.py. Numbers right-aligned so
+// a change turns only the flaps of the digits that change.
+let live = { working: null, needsYou: null, ok: false };
+async function pollSignals() {
+  if (mode !== 'live') { setTimeout(pollSignals, 1000); return; }
+  try {
+    const d = await (await fetch('api/signals?' + Date.now(), { cache: 'no-store' })).json();
+    if (d && d.counts) live = { working: d.counts.working ?? 0, needsYou: d.counts.needsYou ?? 0, ok: true };
+    else live.ok = false;
+  } catch (e) { live.ok = false; }
+  setTimeout(pollSignals, 3000);
+}
+const row = (label, n) => (label + String(n).padStart(8 - label.length)).slice(0, 8);
+function liveLines() {
+  if (!live.ok) return ['MAESTRO', 'OFFLINE'];
+  return [row('WORK:', live.working), row('NEED:', live.needsYou)];
+}
+function showRaw(lines) {                 // exactly as given, left-aligned, no centring
+  const s = lines.map(l => String(l).toUpperCase().replace(/[^ A-Z0-9.,:\-\/!?&#]/g, ' ').slice(0, COLS).padEnd(COLS, ' ')).join('');
+  cells.forEach((k, i) => { if (k.target !== s[i]) { k.target = s[i]; k.startAt = tickNo + 1 + (i % COLS) + Math.floor(i / COLS) * 2; } });
+}
+
+// Commands (`flap`): it writes control.json next to this page; the page reads it 4 times a second.
+// {"seq": n, "mode": "live" | "cycle" | "stop" | "say", "lines": ["L1", "L2"], "until": epoch ms or 0, "sound": true|false}
+let mode = Q.get('mode') || 'cycle', sayLines = null, sayUntil = 0, seq = -1, wake = null;
+const nap = ms => new Promise(r => { const t = setTimeout(r, ms); wake = () => { clearTimeout(t); r(); }; });
+async function poll() {
+  try {
+    const c = await (await fetch('control.json?' + Date.now(), { cache: 'no-store' })).json();
+    if (typeof c.sound === 'boolean' && c.sound !== sound.on) sound.set(c.sound);
+    if (c.seq !== seq) {
+      seq = c.seq; mode = c.mode || 'live';
+      if (mode === 'say') { sayLines = c.lines || ['', '']; sayUntil = c.until || 0; show(sayLines); }
+      // stop: no new message; flaps still turning land on the word they were going to, then the board holds
+      wake && wake();
+    }
+    setTimeout(poll, 250);
+  } catch (e) { setTimeout(poll, 5000); /* no control file (a plain web server): keep cycling, look again later */ }
+}
+
+// Click or press a key for sound (browsers allow sound only after you touch the page). ?sound=1 starts with it on.
+if (Q.get('sound') !== '0' && !RECORD) {
+  const hint = document.createElement('div'); hint.textContent = 'click for sound';
+  hint.style.cssText = 'position:fixed;right:10px;bottom:6px;font:12px sans-serif;color:#b8b9bd;opacity:.7;z-index:9';
+  if (!sound.on && !Q.has('embed')) document.body.appendChild(hint);
+  const go = () => { sound.set(true); hint.remove(); removeEventListener('pointerdown', go); removeEventListener('keydown', go); };
+  addEventListener('pointerdown', go); addEventListener('keydown', go);
+}
+
+// ?record: every clack is logged with its time, so tools/make-video.sh can lay the same sound under a screen recording.
+// window.renderAudio(t0, seconds) renders those clacks, time-scaled by 1/SLOW from t0, with the same synthesis, as WAV.
+const CLACKS = [];
+window.renderAudio = async (t0, secs) => {
+  const sr = 48000, oc = new OfflineAudioContext(1, Math.ceil(sr * secs), sr);
+  const len = Math.floor(sr * 0.035), buf = oc.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18)) + 0.8 * Math.sin(i / sr * 2 * Math.PI * 900) * Math.exp(-i / (len * 0.10));
+  const out = oc.createGain(); out.gain.value = 2.0; const comp = oc.createDynamicsCompressor(); out.connect(comp); comp.connect(oc.destination);
+  for (const [t, n] of CLACKS) {
+    const at = (t - t0) / SLOW; if (at < 0 || at > secs) continue;
+    const slaps = Math.min(n, 3), gain = Math.min(1, 0.45 + 0.08 * n);
+    for (let j = 0; j < slaps; j++) {
+      const src = oc.createBufferSource(); src.buffer = buf; src.playbackRate.value = 0.85 + Math.random() * 0.3;
+      const bp = oc.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2000 + Math.random() * 1500; bp.Q.value = 0.8;
+      const g = oc.createGain(); g.gain.value = gain * (j ? 0.6 : 1); src.connect(bp); bp.connect(g); g.connect(out); src.start(at + j * 0.004);
+    }
+  }
+  const r = (await oc.startRendering()).getChannelData(0), b = new DataView(new ArrayBuffer(44 + r.length * 2));
+  const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); b.setUint32(4, 36 + r.length * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true);
+  b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  w(36, 'data'); b.setUint32(40, r.length * 2, true);
+  r.forEach((v, i) => b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true));
+  let s = ''; const u = new Uint8Array(b.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
+  return btoa(s);
+};
+
+(async () => {
+  await document.fonts.ready; fit();
+  if (RECORD) {   // a white flash marks t0 in the recording, so the sound can be lined up with the picture
+    await new Promise(r => setTimeout(r, 1500 * SLOW));
+    const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99'; document.body.appendChild(f);
+    window.T0 = performance.now() / 1000; await new Promise(r => setTimeout(r, 120 * SLOW)); f.remove();
+    await new Promise(r => setTimeout(r, 1000 * SLOW));
+  }
+  cells.forEach(k => { k.startAt = 0; });
+  tick(); /* hosted copy: no control.json or AI Maestro server, so no polling (avoids 404s) */
+  let i = 0;
+  for (;;) {
+    if (mode === 'say' && sayUntil && Date.now() > sayUntil) mode = 'live';
+    if (mode === 'live') { showRaw(liveLines()); await nap(1000); continue; }
+    if (mode !== 'cycle') { await nap(500); continue; }
+    show(MESSAGES[i]); i = (i + 1) % MESSAGES.length;
+    await Promise.race([settled(), new Promise(r => { wake = r; })]);
+    if (mode !== 'cycle') continue;
+    if (Q.has('once') && i === 0) { await nap(HOLD_MS); window.DONE = true; mode = 'stop'; continue; }
+    await nap(HOLD_MS);
+  }
+})();
+</script>
+</body>
+</html>

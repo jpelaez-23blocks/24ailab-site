@@ -1,0 +1,61 @@
+/* Flapboard preview pages (/preview/flapboard/). Uses the site tokens from /styles.css; nothing here changes other pages. */
+main.doc.fb, main.doc.play { max-width: 860px; padding-bottom: 120px; }  /* room to scroll clear of the cookie banner */
+main.doc.fb .back, main.doc.play .back { margin: 0 0 14px; font-size: 14px; }
+main.doc.fb .kicker { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+main.doc.fb h1, main.doc.play h1 { font-size: 34px; letter-spacing: -.5px; margin: 0 0 6px; }
+main.doc.fb .lede { font-size: 19px; line-height: 1.5; color: var(--text); margin: 0 0 22px; }
+main.doc.fb h2 { font-size: 20px; margin: 40px 0 8px; letter-spacing: -.2px; }
+main.doc.fb p { margin: 8px 0; }
+
+/* the board, 16:9 like the real screen recordings */
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #3e3f43;
+  box-shadow: 0 10px 34px rgba(20,50,100,.18), 0 0 0 1px rgba(20,30,50,.12); }
+.stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.stage video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; background: #3e3f43; }
+.cap { margin: 8px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; }
+
+/* story placeholder: clearly marked, easy to swap */
+.story-ph { margin-top: 40px; padding: 22px 24px; border: 1px dashed #b9c6d6; border-radius: var(--radius); background: rgba(255,255,255,.6); }
+.story-ph .ph-label { display: inline-block; margin: 0 0 10px; padding: 4px 10px; border-radius: 999px; background: var(--chip); color: var(--muted);
+  font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+main.doc.fb .story-ph h2 { margin: 0 0 6px; }
+.story-ph p { color: var(--muted); }
+
+.how { display: grid; gap: 12px; margin: 10px 0 0; padding: 0; list-style: none; }
+.how li { padding: 14px 18px; border: 1px solid var(--border); border-radius: 16px; background: rgba(255,255,255,.7); }
+.how li strong { display: block; margin-bottom: 2px; }
+
+.later { margin-top: 40px; padding: 20px 24px; border-radius: var(--radius); background: var(--hl); border: 1px solid var(--border); }
+main.doc.fb .later h2 { margin: 0 0 6px; }
+
+.credit { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--border2); text-align: center; color: var(--muted); font-size: 15px; }
+.credit strong { color: var(--text); font-weight: 600; }
+
+/* play page */
+main.doc.play .stage { margin-top: 6px; }
+main.doc.play .stage #board { position: absolute; inset: 0; }
+.say { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 18px; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: rgba(255,255,255,.7); }
+.say .fld { display: flex; flex-direction: column; gap: 6px; }
+.say label { font-size: 13px; font-weight: 600; color: var(--muted); }
+.say input { font: 600 20px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase;
+  padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--text); width: 100%; min-height: 46px; }
+.say input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.say .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+.say .btn { cursor: pointer; font-family: inherit; }
+.say .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+main.doc.play .tip { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.credit-small { margin: 28px 0 0; font-size: 12.5px; color: var(--muted2); }
+.credit-small a { color: var(--muted); font-weight: 500; text-decoration: underline; }
+@media (max-width: 520px) {
+  .say { grid-template-columns: 1fr 1fr; padding: 14px; }
+  main.doc.fb h1, main.doc.play h1 { font-size: 28px; }
+  main.doc.fb .lede { font-size: 17px; }
+  .stage { border-radius: 10px; }
+}
+
+/* desktop: keep the play controls and the board together in the first screen */
+@media (min-width: 900px) and (min-height: 700px) {
+  main.doc.play .stage { max-width: min(100%, calc((100vh - 530px) * 16 / 9)); margin-left: auto; margin-right: auto; }
+}
