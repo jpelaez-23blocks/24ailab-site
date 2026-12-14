@@ -63,3 +63,30 @@ main.doc.play .tip { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 @media (min-width: 900px) and (min-height: 700px) {
   main.doc.play .stage { max-width: min(100%, calc((100vh - 530px) * 16 / 9)); margin-left: auto; margin-right: auto; }
 }
+
+/* full screen (play page) */
+.say .btn.fs { gap: 7px; }
+.say .btn.fs svg { display: block; }
+.fs-tip { margin: 8px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted2); }
+.fs-tip[hidden] { display: none; }
+.fsx { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 6;
+  width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; font: 300 24px/34px var(--font); color: #fff;
+  background: rgba(255,255,255,.14); opacity: .8; transition: opacity .6s ease; }
+.fsx.faded { opacity: 0; }
+.fsx[hidden] { display: none; }
+/* dedicated-device look: everything around the board pure black, including overscroll and safe areas */
+html.fsblack, html.fsblack body { background: #000 !important; background-image: none !important; overscroll-behavior: none; }
+html.fsblack header, html.fsblack footer, html.fsblack #cc { background: #000 !important; }
+.stage:fullscreen, .stage:-webkit-full-screen { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; background: #000; }
+.stage::backdrop, .stage::-webkit-backdrop { background: #000; }
+main.doc.play .stage:fullscreen #board, main.doc.play .stage:-webkit-full-screen #board { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
+/* board-only fallback (no Fullscreen API, e.g. iPhone Safari) */
+html.boardonly, html.boardonly body { overflow: hidden; height: 100%; }
+html.boardonly header, html.boardonly footer, html.boardonly #cc, html.boardonly main.doc.play > :not(.stage) { display: none !important; }
+html.boardonly main.doc.play { padding: 0; margin: 0; max-width: none; }
+html.boardonly .stage { position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh; height: 100svh; height: 100dvh;
+  aspect-ratio: auto; border-radius: 0; box-shadow: none; background: #000; }
+html.boardonly main.doc.play .stage #board { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)), calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9));
+  height: min(calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)), calc((100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) * 9 / 16)); }
