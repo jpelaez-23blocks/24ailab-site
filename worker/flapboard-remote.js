@@ -100,7 +100,7 @@ async function api(request, env, url) {
     const r = await pairing().redeem(code, ip);
     if (r.limited) return err(429, "rate_limited", "Too many tries. Wait a few minutes and try again.", { "retry-after": String(r.retry) });
     if (!r.ok) return err(404, "bad_code", "That code is wrong or has expired. Ask for a fresh one on the board.");
-    room(r.room).codeUsed().catch(() => {});
+    await room(r.room).codeUsed().catch(() => {});   // boards fetch a fresh code
     return json({ ok: true, room: r.room, secret: r.secret });
   }
   if (parts[0] !== "rooms" || !ROOM_RE.test(parts[1] || "")) return err(404, "not_found", "Unknown endpoint.");
