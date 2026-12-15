@@ -13,3 +13,12 @@
 /preview/flapboard-remote /flapboard/remote/ 301
 /preview/flapboard-remote/ /flapboard/remote/ 301
 /preview/flapboard-remote/* /flapboard/remote/:splat 301
+/preview/products /products/ 301
+/preview/products/ /products/ 301
+/preview/products/index.html /products/ 301
+/preview/products/fm-signals /products/fm-signals/ 301
+/preview/products/fm-signals/ /products/fm-signals/ 301
+/preview/products/fm-signals/index.html /products/fm-signals/ 301
+/preview/products/wavamp /products/fm-signals/ 301
+/preview/products/wavamp/ /products/fm-signals/ 301
+/preview/products/products.css /products/products.css 301

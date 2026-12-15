@@ -1,4 +1,4 @@
-/* Products pages (/preview/products/). Uses the site tokens from /styles.css; nothing here affects other pages. */
+/* Products pages (/products/). Uses the site tokens from /styles.css; nothing here affects other pages. */
 main.doc.pr{max-width:1040px;display:block;padding:36px 20px 120px;line-height:1.6}
 main.doc.pr h1{font-size:38px;letter-spacing:-.6px;margin:0 0 6px}
 main.doc.pr h2{font-size:24px;letter-spacing:-.3px;margin:0 0 10px}
