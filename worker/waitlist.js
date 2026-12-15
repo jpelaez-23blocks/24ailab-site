@@ -1,13 +1,12 @@
-// FM Signals waiting list (POST /api/waitlist and the key-protected admin views).
+// Signals waiting lists (FM Signals, Flap Signals) (POST /api/waitlist and the key-protected admin views).
 // Runs inside the 2xAI Lab site Worker; static files still match first. Stores only: email, product, created_at, country
 // (request.cf.country). No IP address is stored: the per-IP limit lives in memory and is dropped when the object sleeps.
 // Emails never go into URLs, logs or analytics.
 import { DurableObject } from "cloudflare:workers";
 
-const PRODUCTS = new Set(["fm_signals"]);
+const PRODUCTS = { fm_signals: "/products/fm-signals/thanks/", flap_signals: "/products/flap-signals/thanks/" };   // allowed products -> their no-JS thank-you page
 const MAX_EMAIL = 254, MAX_BODY = 4096;
 const RATE_MAX = 5, RATE_WINDOW_MS = 10 * 60 * 1000;           // 5 sign-up attempts per 10 minutes per network
-const THANKS = "/products/fm-signals/thanks/";
 const ORIGINS = new Set(["https://24ailab.com", "https://www.24ailab.com"]);
 // SHA-256 (hex) of the admin key. The key itself is not in the code; it lives in the owner's admin file.
 const ADMIN_KEY_SHA256 = "77e9521730ac83c90ddbe7dbd6be6f234b6426199677118e5bc8ac7ea46edaed";
@@ -88,16 +87,17 @@ export async function handleWaitlist(request, env, url) {
   const fail = (status, error, message, extra) => wantsJson ? json({ ok: false, error, message }, status, extra) : page(status, status === 429 ? "Too many tries" : "That didn't work", message);
   const body = await readBody(request);
   if (!body) return fail(400, "bad_request", "Please send an email address.");
-  // honeypot: real people never see this field. Answer like a success so bots learn nothing, and store nothing.
-  if (typeof body.hp === "string" && body.hp.trim() !== "") return wantsJson ? json({ ok: true }) : Response.redirect(new URL(THANKS, url).toString(), 303);
-  const email = cleanEmail(body.email);
   const product = body.product == null || body.product === "" ? "fm_signals" : String(body.product);
-  if (!PRODUCTS.has(product)) return fail(400, "bad_product", "Unknown product.");
+  if (!Object.hasOwn(PRODUCTS, product)) return fail(400, "bad_product", "Unknown product.");
+  const thanks = new URL(PRODUCTS[product], url).toString();
+  // honeypot: real people never see this field. Answer like a success so bots learn nothing, and store nothing.
+  if (typeof body.hp === "string" && body.hp.trim() !== "") return wantsJson ? json({ ok: true }) : Response.redirect(thanks, 303);
+  const email = cleanEmail(body.email);
   const net = netKey(request.headers.get("cf-connecting-ip") || "local");
   const r = await store().join(email, product, (request.cf && request.cf.country) || null, net);
   if (r.limited) return fail(429, "rate_limited", "Too many tries from this network. Please wait a few minutes and try again.", { "retry-after": String(r.retry) });
   if (!r.ok) return fail(400, "invalid_email", "Please enter a valid email address.");
-  return wantsJson ? json({ ok: true }) : Response.redirect(new URL(THANKS, url).toString(), 303);
+  return wantsJson ? json({ ok: true }) : Response.redirect(thanks, 303);
 }
 
 // One object holds the whole list (a small list; SQLite-backed so it is on the free plan).

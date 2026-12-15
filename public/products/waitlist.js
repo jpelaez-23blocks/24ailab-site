@@ -15,16 +15,17 @@
   function setup(form) {
     var input = form.elements.email, btn = form.querySelector('button[type=submit]'), msg = form.querySelector('.wl-msg');
     var label = btn.textContent, busy = false;
+    var product = form.elements.product.value, NAMES = { fm_signals: 'FM Signals', flap_signals: 'Flap Signals' }, name = NAMES[product] || 'this app';
     form.noValidate = true; // our own messages instead of the browser's bubbles
     function show(t) { msg.textContent = t || ''; if (t) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
     input.addEventListener('input', function () { if (msg.textContent) show(''); });
 
     function done() {
       var box = form.closest('.wl-box');
-      box.innerHTML = '<div class="wl-done" role="status" tabindex="-1"><span class="tick" aria-hidden="true">\u2713</span><p><strong>You\u2019re on the list.</strong> We\u2019ll email you when FM Signals lands on the App Store.</p></div>';
+      box.innerHTML = '<div class="wl-done" role="status" tabindex="-1"><span class="tick" aria-hidden="true">\u2713</span><p><strong>You\u2019re on the list.</strong> We\u2019ll email you when ' + name + ' lands on the App Store.</p></div>';
       var d = box.firstChild; try { d.focus({ preventScroll: true }); } catch (e) {}
       window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ event: 'waitlist_signup', product: 'fm_signals' }); // no email, ever
+      window.dataLayer.push({ event: 'waitlist_signup', product: product }); // no email, ever
     }
 
     form.addEventListener('submit', function (e) {

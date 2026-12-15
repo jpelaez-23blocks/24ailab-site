@@ -101,3 +101,29 @@ main.doc.pr .story p.sig{margin:0;font-size:16px;color:var(--muted)}
 .card-join{margin-top:22px;max-width:480px}
 .card-join .more{margin:14px 0 0}
 @media (max-width:520px){.wl-row .btn{width:100%}}
+/* Signals family, split-flap board renders */
+.pr .family{margin:0 0 4px;max-width:44em;color:var(--muted)}
+.board{margin:0;border-radius:14px;overflow:hidden;background:#3e3f43;box-shadow:0 16px 38px rgba(20,50,100,.22),0 0 0 1px rgba(20,30,50,.14)}
+.board img{display:block;width:100%;height:auto}
+.hero-board{grid-template-columns:1fr 1.05fr}
+.hero-board .board{width:100%;justify-self:stretch}
+.hero .sublede{margin:10px 0 0;max-width:30em;color:var(--muted)}
+.prod-board{grid-template-columns:1fr 340px}
+.prod-board .board{justify-self:center;width:340px}
+.shots-board{grid-template-columns:repeat(3,1fr)}
+.shots-board .board{border-radius:12px}
+.pr .note{margin:16px 0 0;font-size:13px;color:var(--muted)}
+.fgrid3{grid-template-columns:repeat(3,1fr)}
+.fcard p{margin:6px 0 0;line-height:1.5}
+@media (max-width:860px){
+ .shots-board{display:flex}
+ .shots-board li{flex:0 0 280px}
+}
+@media (max-width:720px){
+ .hero-board{grid-template-columns:1fr}
+ .prod-board{grid-template-columns:1fr}
+ .prod-board .board{order:-1;width:100%}
+ .fgrid3{grid-template-columns:1fr}
+}
+
+.hero-board .lede{font-size:24px;font-weight:600;letter-spacing:-.2px;margin-top:10px}
