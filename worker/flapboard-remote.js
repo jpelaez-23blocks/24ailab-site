@@ -1,12 +1,14 @@
 // 2xAI Lab site Worker.
 // Static files in /public are served by Workers Static Assets exactly as before (assets match first, including
 // _redirects and _headers). This script only runs for requests that match no file: it answers the Flapboard remote
-// API under /api/flapboard/ and hands everything else back to the assets (same 404 as before).
+// API under /api/flapboard/, the FM Signals waiting list under /api/waitlist (worker/waitlist.js) and hands everything else back to the assets (same 404 as before).
 //
 // Flapboard remote: one SQLite-backed Durable Object per room (FlapRoom), using WebSocket Hibernation so idle
 // boards cost nothing, plus one small Durable Object (FlapPairing) for short pairing codes and per-IP limits.
 // Secrets never appear in URLs or logs: they travel in the Authorization header or inside WebSocket messages.
 import { DurableObject } from "cloudflare:workers";
+import { Waitlist, handleWaitlist } from "./waitlist.js";
+export { Waitlist };   // FM Signals waiting list: its own module, same Worker
 
 const API = "/api/flapboard/";
 const ROOM_RE = /^[a-z2-9]{16}$/;                 // 16 chars from a 32-letter alphabet: 80 bits, from crypto.getRandomValues
@@ -75,6 +77,10 @@ class Bucket { // token bucket: cap tokens, one more every per ms
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/waitlist" || url.pathname.startsWith("/api/waitlist/")) {
+      try { return await handleWaitlist(request, env, url); }
+      catch (e) { return new Response(JSON.stringify({ ok: false, error: "server_error", message: "Something went wrong. Please try again." }), { status: 500, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } }); }
+    }
     if (!url.pathname.startsWith(API)) return env.ASSETS.fetch(request);
     try { return await api(request, env, url); }
     catch (e) { return err(500, "server_error", "Something went wrong. Try again."); }

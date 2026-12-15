@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/products/products.css?v=4">
+<link rel="stylesheet" href="/products/products.css?v=5">
 <meta name="theme-color" content="#ffffff">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "Products · 2xAI Lab", "url": "https://24ailab.com/products/", "isPartOf": {"@type": "WebSite", "name": "2xAI Lab", "url": "https://24ailab.com/"}, "publisher": {"@type": "Organization", "name": "2xAI Lab", "url": "https://24ailab.com/"}, "description": "Products from 2xAI Lab. FM Signals for iPhone, a pocket shortwave radio, is coming soon."}</script>
 </head>
@@ -66,9 +66,21 @@
       <p class="for">for iPhone</p>
       <p class="pitch">A pocket shortwave radio for the whole world: live stations from every country, in the palm of your hand.</p>
       <p class="price"><small>Price</small> $4.99 after a free 60-day trial</p>
-      <div class="cta-row">
-        <a class="btn pri" href="mailto:hello@24ailab.com?subject=FM%20Signals%20waiting%20list&body=Please%20add%20me%20to%20the%20FM%20Signals%20waiting%20list.">Join the waiting list</a>
-        <a class="btn" href="/products/fm-signals/">Learn more</a>
+      <div class="card-join">
+        <div class="wl-box">
+      <form class="wl-form" id="wl-card" data-waitlist action="/api/waitlist" method="post">
+        <label class="sr-only" for="wl-card-email">Email address</label>
+        <div class="wl-row">
+          <input type="email" id="wl-card-email" name="email" placeholder="Your email address" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="wl-card-msg">
+          <button class="btn pri" type="submit">Join the waiting list</button>
+        </div>
+        <input type="hidden" name="product" value="fm_signals">
+        <div class="hp" aria-hidden="true"><label>Leave this field empty <input type="text" name="hp" tabindex="-1" autocomplete="off"></label></div>
+        <p class="wl-msg" id="wl-card-msg" role="alert"></p>
+      </form>
+      <p class="addr">Or email <a href="mailto:hello@24ailab.com?subject=FM%20Signals%20waiting%20list&body=Please%20add%20me%20to%20the%20FM%20Signals%20waiting%20list.">hello@24ailab.com</a></p>
+        </div>
+        <p class="more"><a class="btn" href="/products/fm-signals/">Learn more</a></p>
       </div>
     </div>
     <figure class="phone"><img src="/assets/products/fm-signals/fm-signals-home-playing-640.webp" width="640" height="1387" alt="FM Signals on iPhone playing Classic Vinyl HD, with a glass display, six presets, keypad and tuning dial." decoding="async"></figure>
@@ -85,5 +97,6 @@
 </div></footer>
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
+<script src="/products/waitlist.js?v=1" defer></script>
 </body>
 </html>

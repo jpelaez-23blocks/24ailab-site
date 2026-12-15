@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
-<link rel="stylesheet" href="/products/products.css?v=4">
+<link rel="stylesheet" href="/products/products.css?v=5">
 <meta name="theme-color" content="#ffffff">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "FM Signals for iPhone: a pocket shortwave radio · 2xAI Lab", "url": "https://24ailab.com/products/fm-signals/", "isPartOf": {"@type": "WebSite", "name": "2xAI Lab", "url": "https://24ailab.com/"}, "publisher": {"@type": "Organization", "name": "2xAI Lab", "url": "https://24ailab.com/"}, "description": "FM Signals turns your iPhone into a modern handheld shortwave radio, with live stations from around the world. Coming soon. $4.99 after a free 60-day trial."}</script>
 </head>
@@ -124,9 +124,20 @@
 <section class="sec" id="waitlist-sec">
   <div class="wl" id="waitlist" aria-labelledby="h-wl">
     <h2 id="h-wl">Join the waiting list</h2>
-    <p class="sub">Email us to join the waiting list. We&rsquo;ll write when FM Signals lands on the App Store.</p>
-    <a class="btn pri" id="waitlist-cta" href="mailto:hello@24ailab.com?subject=FM%20Signals%20waiting%20list&body=Please%20add%20me%20to%20the%20FM%20Signals%20waiting%20list.">Join the waiting list</a>
-    <p class="addr">Or write to us at <strong>hello@24ailab.com</strong></p>
+    <p class="sub">Leave your email and we&rsquo;ll write when FM Signals lands on the App Store.</p>
+    <div class="wl-box">
+      <form class="wl-form" id="wl" data-waitlist action="/api/waitlist" method="post">
+        <label class="sr-only" for="wl-email">Email address</label>
+        <div class="wl-row">
+          <input type="email" id="wl-email" name="email" placeholder="Your email address" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="wl-msg">
+          <button class="btn pri" type="submit">Join the waiting list</button>
+        </div>
+        <input type="hidden" name="product" value="fm_signals">
+        <div class="hp" aria-hidden="true"><label>Leave this field empty <input type="text" name="hp" tabindex="-1" autocomplete="off"></label></div>
+        <p class="wl-msg" id="wl-msg" role="alert"></p>
+      </form>
+      <p class="addr">Or email <a href="mailto:hello@24ailab.com?subject=FM%20Signals%20waiting%20list&body=Please%20add%20me%20to%20the%20FM%20Signals%20waiting%20list.">hello@24ailab.com</a></p>
+    </div>
   </div>
   <p class="appstore"><strong>App Store: coming soon.</strong> FM Signals for iPhone isn&rsquo;t on the App Store yet.</p>
   <p class="appstore credit">FM Signals by 2xAI Lab</p>
@@ -142,5 +153,6 @@
 </div></footer>
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
+<script src="/products/waitlist.js?v=1" defer></script>
 </body>
 </html>

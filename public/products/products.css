@@ -55,9 +55,6 @@ main.doc.pr .story p.sig{margin:0;font-size:16px;color:var(--muted)}
 .wl{max-width:600px;margin:0 auto;text-align:center;padding:34px 36px;border-radius:var(--radius);background:rgba(255,255,255,.65);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid rgba(255,255,255,.8);box-shadow:var(--shadow);scroll-margin-top:80px}
 .wl h2{margin:0 0 6px}
 .wl .sub{margin:0 0 20px;color:var(--muted)}
-.wl .btn{margin-top:6px;min-width:240px;justify-content:center}
-.wl .addr{margin:16px 0 0;font-size:14px;color:var(--muted)}
-.wl .addr strong{color:var(--text)}
 .appstore{margin:22px auto 0;max-width:600px;text-align:center;font-size:14px;color:var(--muted)}
 .appstore strong{color:var(--text)}
 
@@ -78,8 +75,29 @@ main.doc.pr .story p.sig{margin:0;font-size:16px;color:var(--muted)}
  .story{padding-left:16px}
  main.doc.pr .story p{font-size:18px}
  .wl{padding:26px 20px}
- .wl .btn{width:100%}
+
  .web{padding:20px}
  .shots{margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px}
 }
 .appstore.credit{margin-top:6px;font-size:12px;letter-spacing:.04em;color:var(--muted2)}
+/* waiting-list form (works without JavaScript: plain POST) */
+.wl-form{margin:0}
+.wl-row{display:flex;flex-wrap:wrap;gap:10px}
+.wl-row input[type=email]{flex:1 1 220px;min-width:0;min-height:46px;padding:0 18px;border:1px solid #cfd8e3;border-radius:999px;background:#fff;color:var(--text);font:16px var(--font)}
+.wl-row input[type=email]:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.wl-row input[type=email][aria-invalid=true]{border-color:#c2410c}
+.wl-row .btn{flex:0 0 auto;justify-content:center;cursor:pointer;font-family:inherit}
+.wl-row .btn[disabled]{opacity:.65;cursor:progress}
+.wl-msg{margin:8px 0 0;min-height:0;font-size:13px;line-height:1.45;color:#b4390c}
+.wl-msg:empty{display:none}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.wl-done{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left;padding:6px 0;outline:none}
+.wl-done p{margin:0}
+.wl-done .tick{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--hl);color:var(--accent);font-size:17px}
+.wl-done strong{color:var(--text)}
+.pr .addr{margin:12px 0 0;font-size:13px;color:var(--muted2)}
+.pr .addr a{color:inherit;font-weight:400;text-decoration:underline;text-decoration-color:var(--border)}
+.pr .addr a:hover{color:var(--accent)}
+.card-join{margin-top:22px;max-width:480px}
+.card-join .more{margin:14px 0 0}
+@media (max-width:520px){.wl-row .btn{width:100%}}
