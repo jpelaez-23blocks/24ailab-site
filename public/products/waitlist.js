@@ -15,7 +15,7 @@
   function setup(form) {
     var input = form.elements.email, btn = form.querySelector('button[type=submit]'), msg = form.querySelector('.wl-msg');
     var label = btn.textContent, busy = false;
-    var product = form.elements.product.value, NAMES = { fm_signals: 'FM Signals', flap_signals: 'Flap Signals' }, name = NAMES[product] || 'this app';
+    var product = form.elements.product.value, NAMES = { fm_signals: 'FM Signals', flap_signals: 'Signal Boards' }, name = NAMES[product] || 'this app';
     form.noValidate = true; // our own messages instead of the browser's bubbles
     function show(t) { msg.textContent = t || ''; if (t) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
     input.addEventListener('input', function () { if (msg.textContent) show(''); });

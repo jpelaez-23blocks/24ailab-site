@@ -4,7 +4,7 @@
 // Emails never go into URLs, logs or analytics.
 import { DurableObject } from "cloudflare:workers";
 
-const PRODUCTS = { fm_signals: "/products/fm-signals/thanks/", flap_signals: "/products/flap-signals/thanks/" };   // allowed products -> their no-JS thank-you page
+const PRODUCTS = { fm_signals: "/products/fm-signals/thanks/", flap_signals: "/products/signal-boards/thanks/" };   // allowed products -> their no-JS thank-you page
 const MAX_EMAIL = 254, MAX_BODY = 4096;
 const RATE_MAX = 5, RATE_WINDOW_MS = 10 * 60 * 1000;           // 5 sign-up attempts per 10 minutes per network
 const ORIGINS = new Set(["https://24ailab.com", "https://www.24ailab.com"]);
