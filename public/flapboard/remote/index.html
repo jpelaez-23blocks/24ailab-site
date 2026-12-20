@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap">
 <link rel="stylesheet" href="/styles.css?v=5">
 <link rel="stylesheet" href="/flapboard/remote/remote.css?v=5">
-<link rel="stylesheet" href="/flapboard/soon.css?v=1">
+<link rel="stylesheet" href="/flapboard/soon.css?v=2">
 <style>@font-face { font-family: Flap; src: url(/flapboard/play/fonts/LiberationSansNarrow-Bold.ttf); font-weight: 700; }
 html.play, html.play body { background: var(--bg); background-image: radial-gradient(circle at 20% 10%,#eaf3ff 0,transparent 45%), radial-gradient(circle at 85% 85%,#f4f7fa 0,transparent 50%); }</style>
 </head>
@@ -221,22 +221,7 @@ Rules:
 
 </div>
 </details>
-<aside class="soon" aria-label="Signal Boards, coming soon">
-<p class="soon-line"><a href="/products/signal-boards/">Coming soon: Signal Boards for iPhone and iPad, with more options and tools</a></p>
-<div class="wl-box">
-<form class="wl-form" id="wl-rc" data-waitlist action="/api/waitlist" method="post">
-<label class="sr-only" for="wl-rc-email">Email address</label>
-<div class="wl-row">
-<input type="email" id="wl-rc-email" name="email" placeholder="Your email address" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="wl-rc-msg">
-<button class="btn pri" type="submit">Join the waiting list</button>
-</div>
-<input type="hidden" name="product" value="flap_signals">
-<div class="hp" aria-hidden="true"><label>Leave this field empty <input type="text" name="hp" tabindex="-1" autocomplete="off"></label></div>
-<p class="wl-msg" id="wl-rc-msg" role="alert"></p>
-</form>
-<p class="addr">Or email <a href="mailto:hello@24ailab.com?subject=Signal%20Boards%20waiting%20list&amp;body=Please%20add%20me%20to%20the%20Signal%20Boards%20waiting%20list.">hello@24ailab.com</a></p>
-</div>
-</aside>
+<p class="soon-line appline"><a href="https://apps.apple.com/us/app/signal-boards/id6847940269">Available on the App Store: Signal Boards for iPhone and iPad, with more options and tools</a></p>
 <p class="smallprint">Flapboard &copy; 2026 23blocks, MIT License. A project from 2xAI Lab.</p>
 </main>
 <footer id="legal" class="foot"><div class="fin">
@@ -249,7 +234,6 @@ Rules:
 </div></footer>
 <script src="/consent.js?v=3" defer></script>
 <script src="/nav.js" defer></script>
-<script src="/products/waitlist.js?v=2" defer></script>
 <script src="/flapboard/remote/remote.js?v=5"></script>
 <script src="/flapboard/remote/send.js?v=5"></script>
 </body>

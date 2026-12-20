@@ -128,3 +128,14 @@ main.doc.pr .story p.sig{margin:0;font-size:16px;color:var(--muted)}
 
 .hero-board .lede{font-size:24px;font-weight:600;letter-spacing:-.2px;margin-top:10px}
 .pr .webfree{margin:14px 0 0;max-width:520px;font-size:14.5px;line-height:1.5;color:var(--muted)}
+/* App Store badge (Apple official artwork, hosted locally). Apple asks for at least 40px height on screen and clear space of one quarter of the badge height around it. */
+.appbadge{display:inline-block;line-height:0;border-radius:8px}
+.appbadge img{display:block;height:40px;width:auto}
+.badge-hero{margin:0 0 14px}
+.badge-lg img{height:48px}
+.applink .appbadge{margin:6px 0 4px}
+.card-join .appbadge{margin:0 0 4px}
+.appbadge:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.soon-line.appline,.appline{max-width:460px;margin:34px auto 0;text-align:center;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.appline a{color:var(--muted);font-weight:500;text-decoration:underline}
+.appline a:hover{color:var(--accent)}
